@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a2540">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="題庫練習">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>軍事課程題庫 題庫練習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm study tool, a flight-briefing card you flip through; nothing competes with the question.
+   IDEA: the pocket drill card — one card per question, answer on the reverse.
+   PICTURE: the live question card itself, top of the screen under a modest title.
+   COLOUR and TYPE: deep sea #0a2540 ground, sky #8fd3ff for go/correct, signal pink #ff5c8a for wrong; Noto Sans TC + Hanken Grotesk numerals.
+   LAYOUT: one centred 860px column; setup → card → result, stacked on phones. */
+:root{color-scheme:dark;--bg:#0a2540;--panel:#10304f;--panel2:#173b60;--line:#2a5079;--ink:#f3f7fb;--mute:#a9bfd6;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7ee0b0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(4vw,14px)}
+header{padding:28px 0 12px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+.num{font-family:"Hanken Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{font-size:14px;padding:4px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:500}
+section{margin:14px 0 40px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,3vw,28px)}
+.row{margin-bottom:20px}
+.row>label{display:block;font-size:14px;color:var(--mute);margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.btn{font:inherit;font-size:16px;min-height:44px;padding:8px 18px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:700}
+.btn.pri{background:var(--sky);color:#0a2540;border-color:var(--sky);font-weight:700}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar{height:6px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:var(--sky);transition:width .25s}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--mute)}
+.card{background:#fdfdfb;color:#14243a;border-radius:20px;padding:clamp(18px,4vw,34px);box-shadow:0 18px 40px #0006}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:#e4eef8;color:#1d4a78;margin-right:6px}
+.tag.m{background:#ffe3ea;color:#a3123f}
+.q{font-size:clamp(19px,2.6vw,22px);font-weight:700;line-height:1.6;margin:12px 0 16px}
+.src{font-size:13px;color:#6a7d92;margin-top:14px}
+.ans{white-space:normal;border-top:1px dashed #c6d3e0;margin-top:14px;padding-top:14px}
+.ans p,.ctx p{margin:0 0 6px}
+.kw{background:#d8eeff;color:#0b3c66;border-radius:4px;padding:0 3px;font-weight:700}
+.gap{display:inline-block;min-width:3.2em;border-bottom:2px solid #14243a;text-align:center;color:#a3123f;font-weight:700}
+.ctx{background:#f1f5f9;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.opts{display:grid;gap:10px}
+.opt{font:inherit;text-align:left;display:flex;gap:12px;align-items:flex-start;min-height:48px;padding:10px 14px;border-radius:12px;border:2px solid #d3dde8;background:#fff;color:#14243a;cursor:pointer}
+.opt .k{flex:none;width:26px;height:26px;border-radius:50%;background:#e4eef8;display:grid;place-items:center;font-size:14px;font-family:"Hanken Grotesk",sans-serif;font-weight:700}
+.opt.ok{border-color:#1f9e64;background:#e6f8ef}.opt.bad{border-color:var(--pink);background:#ffeef3}
+input.blank{font:inherit;font-size:16px;border:0;border-bottom:2px solid #1d4a78;background:#eef5fc;color:#14243a;padding:2px 6px;margin:2px 2px;border-radius:6px 6px 0 0;max-width:100%}
+input.blank.ok{border-color:#1f9e64;background:#e6f8ef}input.blank.bad{border-color:var(--pink);background:#ffeef3}
+.fix{font-size:14px;color:#1f9e64;font-weight:700}.fix.bad{color:#c21d4e}
+textarea{width:100%;font:inherit;font-size:16px;min-height:96px;border:1px solid #c6d3e0;border-radius:12px;padding:10px;background:#f7fafc;color:#14243a}
+.verdict{margin-top:14px;font-weight:700}.verdict.ok{color:#1f9e64}.verdict.bad{color:#c21d4e}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:18px}
+.foot .btn{background:#eef3f8;color:#14243a;border-color:#c6d3e0}
+.foot .btn.pri{background:#0a2540;color:#fff;border-color:#0a2540}
+.big{font-size:clamp(48px,10vw,80px);font-weight:300;line-height:1;font-family:"Hanken Grotesk",sans-serif}
+.list{display:grid;gap:12px;margin-top:16px}
+.item{background:#fdfdfb;color:#14243a;border-radius:14px;padding:14px 16px}
+.item h3{font-size:17px;margin:0 0 6px;line-height:1.5}
+.item .ans{margin-top:8px;padding-top:8px;font-size:16px}
+input.search{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+[hidden]{display:none!important}
+@media(max-width:600px){body{font-size:16px}.foot .btn{flex:1;white-space:nowrap;padding:8px 10px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="seg" id="banks" style="margin-bottom:16px"></div>
+  <h1>軍事課程題庫</h1>
+  <p class="sub">題庫練習・隨機或順序出題・問答／選擇／填空</p>
+  <div class="stats" id="stats"></div>
+</header>
+
+<section id="setup" class="panel">
+  <div class="row"><label>出題方式</label>
+    <div class="seg" id="segMode">
+      <button data-v="qa">問答</button><button data-v="mc">選擇</button><button data-v="fill">填空</button><button data-v="mix">混合</button><button data-v="orig" id="origBtn">依原題型</button>
+    </div>
+    <p class="hint" id="modeHint"></p>
+  </div>
+  <div class="row"><label>出題順序</label>
+    <div class="seg" id="segOrder"><button data-v="seq">順序出題</button><button data-v="rand">隨機出題</button></div>
+  </div>
+  <div class="row"><label>題數</label>
+    <div class="seg" id="segCount"><button data-v="10">10 題</button><button data-v="20">20 題</button><button data-v="all">全部</button></div>
+  </div>
+  <div class="row"><label>出題範圍</label>
+    <p class="hint" id="scopeHint" style="margin:0 0 10px"></p>
+    <div class="seg"><button id="wrongOnly">只練錯題</button></div>
+    <details id="adv" style="margin-top:12px"><summary style="cursor:pointer;color:var(--mute);font-size:15px;min-height:32px">只練部分章節（選填，預設全部）</summary>
+      <div class="seg" id="segCats" style="margin-top:10px"></div>
+    </details>
+  </div>
+  <div class="actions">
+    <button class="btn pri" id="start">開始練習</button>
+    <button class="btn ghost" id="openBrowse">瀏覽全部題目</button>
+    <button class="btn ghost" id="resetWrong">清除錯題紀錄</button>
+  </div>
+</section>
+
+<section id="quiz" hidden>
+  <div class="top"><span id="pos" class="num"></span><span id="score" class="num"></span><button class="btn ghost" id="quit">結束</button></div>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="card" id="card"></div>
+</section>
+
+<section id="result" class="panel" hidden></section>
+
+<section id="browse" hidden>
+  <div class="actions" style="margin-bottom:12px"><button class="btn ghost" id="closeBrowse">← 回設定</button></div>
+  <input class="search" id="search" placeholder="搜尋題目或答案關鍵字" aria-label="搜尋">
+  <div class="list" id="blist"></div>
+</section>
+</div>
+
+<script>
+{
+const BANKS = [{"title": "聯合情監偵與情報作業", "items": [{"id": "q1", "cat": "情監偵與數位圖資", "q": "聯合情監偵的目的為何？", "a": "聯合情監偵為執行[[聯合防衛作戰]]之重要憑藉，其目的在有效掌握當面敵情、臺海周邊陸地、水面(下)、空中、[[電磁]]、[[網路]]、[[太空]]目標，確保軍事任務達成，以維護[[主權]]與確保[[國家安全]]。", "src": ""}, {"id": "q2", "cat": "情監偵與數位圖資", "q": "聯合情監偵的七項特性為何？", "a": "（一）[[時效性]]：情監偵資料為軍事決策、用兵指導及各項建軍備戰之參據，須講求時效，以適時提供運用，俾利全般任務之啟動及推展。\n（二）[[完整性]]：情蒐、監控、偵察之資料必須具有完整性，方有助於各級指揮官對情況之全面瞭解。\n（三）[[多元性]]：監視與偵察須經由多元化之手段與方法，再藉處理、分析等作業，進而產生具有多元性之綜合知識。\n（四）[[運用性]]：監偵任務之最終結果為情資產生，如何在適時適切分發及有效之運用，才不失去情資產生之意義。\n（五）[[隱密性]]：情監偵任務，本質即為秘密工作，以矇騙欺敵，隱匿我之企圖。\n（六）[[連續性]]：情監偵作業屬長期性蒐整，進行查證比對，方能掌握全般情況及後續發展。\n（七）[[科技性]]：科技發達，情監偵之偵蒐、處理、傳遞及儲存，有賴高科技裝備及技術，以節約人力，提升作業品質，爭取時效。", "src": ""}, {"id": "q3", "cat": "情監偵與數位圖資", "q": "聯合情監偵的整備原則為何？", "a": "統合全軍各情蒐機構，結合民用衛星、雷達、影像、航空器及船舶等，組建[[全民情報網]]，滿足任務需求、重視作業安全、處理快速、情資「[[共用、共享]]」及可支援各階層作戰所需之目的，整合[[C5ISR]]系統及資料庫連線，增進電偵、情蒐、研析效能，及運用情傳[[多重路徑]]自動傳輸作業等，加強情監偵系統[[自動化]]之能力。", "src": ""}, {"id": "q4", "cat": "情監偵與數位圖資", "q": "數位圖資作業與運用的目的為何？", "a": "數位圖資作業之核心目的在於透過資料的蒐集、處理與整合，將原始數據轉化為具備[[時效性]]與[[準確性]]的情報產物，以支援指揮官及其幕僚達成「[[決策優勢|Decision Advantage]]」(Decision Advantage)，即比敵軍更快、更好、更有效地做出決定並採取行動。", "src": ""}, {"id": "q5", "cat": "情監偵與數位圖資", "q": "數位圖資的定義與範疇（GEOINT、數位圖資作業、GIISR）為何？", "a": "（一）[[地理空間情報]](GEOINT)：指對[[影像]]及[[地理空間資訊]]的開發與分析，用以描述、評估及視覺化表現地球上的物理特徵與地理參考活動。\n（二）數位圖資作業：指同步整合[[感測器]]、平臺、處理體系(PED)系統及分析能力，支援當前與未來情報作戰的活動。\n（三）[[全球整合情監偵]](GIISR)：空軍[[核心職能]]之一，旨在跨域同步規劃與運作情監偵資產，保障軍事行動之執行。", "src": ""}, {"id": "q6", "cat": "情報作業程序", "q": "空軍情報作業程序包含哪四個基本程序？（含循環圖內容）", "a": "情報作業程序包含[[指導]]、[[蒐集]]、[[處理]]及[[運用]]4個基本程序。\n循環圖內容：\n指導：需求、計畫、命令\n蒐集：[[蒐集機構]]、[[資料來源]]\n處理：登記、鑑定、研判\n運用：[[製成文件]]、[[適時分發]]\n循環核心：[[目標]]、[[任務]]\n（資料來源：空軍情報教則，頁3-18）", "src": ""}, {"id": "q7", "cat": "情報作業程序", "q": "何謂「情報蒐集要項」與「其他情報事項」？", "a": "（一）[[情報蒐集要項]]：為各級指揮官與其情報參謀，在某一[[特定時間]]內，基於完成任務提出敵(他)方對我建軍、備戰及作戰任務構成[[嚴重威脅]]或妨礙我任務達成的情報蒐集項目，以供指揮官下達至當之決心。\n（二）[[其他情報事項]]：為情報蒐集要項以外之情報需求，亦即可能影響我任務達成之敵可能行動、特點、[[弱點]]及有關之情報事項。", "src": ""}, {"id": "q8", "cat": "情報作業程序", "q": "何謂情報資料蒐集來源？請舉例。", "a": "指蒐集與傳遞情報資料之[[機構]]、[[人員]]及[[偵蒐工具]]。例如[[電偵]](電訊、電子、遙測)、雷達、[[影像]](空照、衛照、平面)、[[傳媒]](網路、媒體、視訊)、[[目視]](戰場偵蒐)、技術調查、交換及[[敵後情報]]等。", "src": ""}, {"id": "q9", "cat": "情報作業程序", "q": "情報作業處理的方式與思維方法為何？", "a": "情報處理為產生情報之必要程序，處理方式包括[[登記]]、[[鑑定]]、[[研判]]等步驟，並善用[[歸納]]、[[演澤|演繹]]及[[辯證]]等思維方法進行查證、比對、分析篩檢及研整，以產生正確而有價值的情報，方能有效運用。", "src": ""}, {"id": "q10", "cat": "情報作業程序", "q": "情報鑑定之「可靠性」及「正確性」如何區分？", "a": "（一）可靠性\n「甲」：[[幾乎確定可靠]]\n「乙」：[[經常可靠]]\n「丙」：[[尚可靠]]\n「丁」：[[可靠性可疑]]\n「戊」：[[不可靠]]\n（二）正確性\n「一」：[[幾乎確定正確]]\n「二」：[[相當正確]]\n「三」：[[可能正確]]\n「四」：[[正確性可疑]]\n「五」：[[不正確]]", "src": ""}, {"id": "q11", "cat": "情報作業程序", "q": "空軍情報任務有哪四項？", "a": "（一）[[防止奇襲]]：防止來自任何方面之戰略、戰術或科學技術之奇襲。\n（二）[[提供準備]]：提供戰備或作戰所需諮詢之正確情報。\n（三）[[協助作戰]]：支援空軍作戰計畫之調整、草擬與實施。\n（四）[[保障安全]]：確保適當之反情報措施，以策安全。", "src": ""}, {"id": "q12", "cat": "情報種類", "q": "何謂空中偵察任務？", "a": "係由空軍部隊或空軍協同陸軍、海軍或聯合軍種，以航空器由空中[[目視]]、[[照相]]、[[氣象]]、[[電子儀器]]、[[偵察衛星]]等，蒐集各種軍事情報資料，藉以明瞭敵軍在作戰各時期之準備活動，俾供我策定作戰計畫，指揮運用之依據。", "src": ""}, {"id": "q13", "cat": "情報種類", "q": "雷達情報的目的為何？", "a": "係以現有[[陸基]]、[[機載]]雷達及[[戰情預警系統]]，建構綿密防空雷達網直接偵獲敵方空中、海上及地面一切動態，藉直接觀察雷達螢光幕攝取[[螢光幕照片]]及整合[[指管中心]]，以蒐集敵方動態，經處理研判而產生情報，謂雷達情報。", "src": ""}, {"id": "q14", "cat": "情報種類", "q": "電訊電子情報的目的為何？", "a": "係利用通信、電子偵測裝備與其他方法[[截聽]]、[[測向]]或[[電子偵測]]等方法所獲致情報或由敵方無線電通信系統或電子設施中，以截聽、測向及偵測所得資料，經[[破譯]]整研處理後產生之情報，均稱為電訊電子情報。", "src": ""}, {"id": "q15", "cat": "情報判斷與戰場情報準備", "q": "情報判斷主文有哪五大段？", "a": "（一）[[任務]]\n（二）[[作戰地區特性]]\n（三）[[敵軍狀況]]\n（四）[[敵可能行動]]\n（五）[[結論]]", "src": ""}, {"id": "q16", "cat": "情報判斷與戰場情報準備", "q": "何謂戰場情報準備？", "a": "依[[陸軍]]戰場情報準備作業教範，以各種[[透明圖]]式樣板，藉戰場[[敵情]]、[[天候]]、[[地形]]分析及[[目標分析]]等，掌握戰場環境因素、敵軍威脅與可能行動，供決心下達及計畫作為之依據。", "src": ""}, {"id": "q17", "cat": "情報判斷與戰場情報準備", "q": "聯合作戰環境情報準備的主要步驟為何？", "a": "（一）[[界定作戰環境]]\n（二）[[分析作戰環境影響]]\n（三）[[評估敵軍威脅]]\n（四）[[掌握敵可能行動方案]]", "src": ""}, {"id": "q18", "cat": "情報判斷與戰場情報準備", "q": "聯合作戰環境情報整備中，如何界定「聯合作戰地區」？", "a": "是指在軍事行動中，統合運用[[兩個或以上不同軍種]]，在明確的[[指揮管制關係]]下，執行[[共同任務]]的區域。", "src": ""}, {"id": "q19", "cat": "情報判斷與戰場情報準備", "q": "聯合作戰環境情報整備中，如何界定「作戰地區」？", "a": "[[上級]]律定任務所轄之作戰區域或[[指揮官]]依任務所律定的作戰區域，範圍包含[[空中]]、[[陸上]]及[[海上]]。", "src": ""}, {"id": "q20", "cat": "情報判斷與戰場情報準備", "q": "聯合作戰環境情報整備中，如何界定「利害地區」？", "a": "乃是各級部隊指揮官所[[關切]]的區域，其範圍包括作戰地區及作戰地區[[鄰接(或不相鄰)|鄰接或不相鄰|鄰接]]之區域，甚至由作戰地區延伸至[[敵境]]之相關區域，利害地區有助於[[聚焦情報重點]]，以便監控作戰地區外有可能影響當前作戰之相關因素，因此利害地區會[[大於]]作戰地區。", "src": ""}, {"id": "q21", "cat": "情報判斷與戰場情報準備", "q": "指揮官關鍵情資需求包含哪些？", "a": "（一）[[優先情報需求|PIR]](Priority Information Requriements，PIR)可由兩方向提列：\n１、為評估作戰環境而對敵軍狀況或作戰環境所迫切瞭解之情報。\n２、為驗證或排除[[假定事項]]所需確認之情資。\n（二）[[友軍部隊情資需求|FFIR]](Friendly Forces Information Requriements，FFIR)─係掌握友軍[[兵、火力狀況]]與[[支援能力]]。", "src": ""}, {"id": "q22", "cat": "情報判斷與戰場情報準備", "q": "聯合作戰環境情報整備之「評估敵軍威脅」要素為何？", "a": "（一）確認敵軍部隊[[能力]]。\n（二）確認[[當前敵軍狀況]]。\n（三）判別敵威脅[[能力、企圖與弱點]]。\n（四）考量敵軍各種[[戰術行動]]。\n（五）分析確認敵軍[[作戰重心]]與[[高價值目標|HVT]](HVT)。", "src": ""}, {"id": "q23", "cat": "情報判斷與戰場情報準備", "q": "聯合作戰環境情報整備之「研判敵可能行動」4個步驟為何？", "a": "（一）[[列舉]]敵可能行動方案。\n（二）完成[[敵可能行動圖解]]。\n（三）製作[[敵徵候圖解]]。\n（四）擬定[[偵蒐部隊]]初步運用構想。", "src": ""}, {"id": "q24", "cat": "情報判斷與戰場情報準備", "q": "空軍戰場情報準備作業程序為何？", "a": "（一）[[界定戰場空間]]。\n（二）[[分析作戰地區]]。\n（三）[[評估敵軍威脅]]。\n（四）[[研判敵可能行動]]。", "src": ""}, {"id": "q25", "cat": "情報判斷與戰場情報準備", "q": "敵可能行動方案區分「最可能行動方案」及「最危險行動方案」，兩者定義為何？", "a": "（一）[[最可能行動方案]]：指根據敵方的當前狀況、能力、意圖以及[[過去的行為]]，敵方最有可能採取的行動方案。\n（二）[[最危險行動方案]]：指如果敵方執行這個行動方案，將對我方部隊構成[[最大的威脅]]。這是可能對我方任務或不對造成最大損害的情境，即使它未必是最可能發生的情境。", "src": ""}, {"id": "q26", "cat": "開源情報", "q": "開源情報的定義與範圍為何？", "a": "（一）[[開源情報]](OSINT)：指針對[[公開可取得]]之資訊，經過蒐集、整理、分析、驗證及判斷後，產生足以回答情報需求之情資。\n（二）[[公開資訊]](PAI)不等於情報：PAI 必須經過「蒐集→整理→分析→[[驗證]]→判斷」之情報循環程序，始能稱為「OSINT」。\n（三）核心來源：包含新聞媒體、社群媒體、[[商業衛星影像]](如Planet Labs、Maxar)、航空船舶[[AIS]]資料、學術研究、政府公開資料、商業資料庫及網路論壇等[[八大類]]。", "src": ""}]}, {"title": "後勤管理概論", "items": [{"id": "q1", "cat": "後勤管理基礎", "q": "整體後勤支援（ILS）的三大面向為何？", "a": "[[後勤工程]]、[[後勤支援]]、[[整體後勤支援管理]]（ILSP）", "src": ""}, {"id": "q2", "cat": "後勤管理基礎", "q": "各級主官裝備檢查週期為何？", "a": "校長／聯隊長／指揮官：[[每半年乙次|每半年一次|每半年]]\n大隊長／旅長／廠長：[[每半年乙次|每半年一次|每半年]]\n中隊長／營長／課長：[[每三個月乙次|每三個月一次|每三個月|每季]]\n分隊長／連長／股長：[[每個月乙次|每個月一次|每月|每個月]]\n（設校長／聯隊長／指揮官者：飛行聯隊、松指部、戰管通航資聯隊、氣象聯隊、官校航技學院、後勤指揮部；司令部所屬單位、防空暨飛彈部隊、料配件總庫、基訓部則自大隊長層級起）", "src": ""}, {"id": "q3", "cat": "後勤管理基礎", "q": "主官裝備檢查時，各單位之層級比照規定（備考）為何？", "a": "司令部所屬單位：中部地區人才招募中心比照[[大隊（旅）級|大隊級|大隊旅級]]；醫務所比照中隊（營）級；勤務中隊、軍樂隊、警衛連比照分隊（連）級\n飛行聯隊、松指部：獨立隊比照大隊（旅）級；模擬機室、各靶勤隊比照[[分隊（連）級|分隊級|分隊連級]]\n戰管、通航資聯隊：中心比照大隊（旅）級\n氣象聯隊：中心主任編階為上校比照大隊（旅）級；編階為中校比照[[中隊（營）級|中隊級|中隊營級]]\n防空暨飛彈部隊：各中心、防空群比照[[大隊（旅）級|大隊級|大隊旅級]]；綜保廠及各所分別比照中隊（營）級及分隊（連）級；防訓中心靶勤隊比照中隊（營）級\n官校、航技學院：飛指部、學指部比照大隊（旅）級；飛指部個裝室比照分隊（連）級\n後勤指揮部：補支課比照中隊（營）級；修支庫比照分隊（連）級；所屬品課、存管、業管股比照[[幕僚單位]]\n料配件總庫：總庫比照大隊（旅）級；接檢洽賠課比照中隊(營)級；專業庫比照分隊（連）級\n基訓部：基訓部比照大隊（旅）級", "src": ""}, {"id": "q4", "cat": "後勤管理基礎", "q": "主官裝備檢查所需資料（2張表）為何？", "a": "[[各單位裝備額定存量表]]（[[AF-158]] 表）\n[[主官裝備檢查紀錄表]]（[[CAFM 6014|CAFM6014]] 表）", "src": ""}, {"id": "q5", "cat": "補給與運輸", "q": "補給品分為哪十類？戰時應優先建立存量的是哪幾類？", "a": "第 1 類：[[糧秣給養]]。\n第 2 類：編裝或配賦表之[[次要裝備]]及個人服裝裝具等。\n第 3 類：[[燃料及石油產品]]。\n第 4 類：[[建築材料]]。\n第 5 類：[[彈藥]]。\n第 6 類：[[個人用品]]，以非軍用品或福利品為主。\n第 7 類：編裝或配賦表內[[主要裝備]]。\n第 8 類：[[藥品、醫材及醫療裝備]]（含零附件）。\n第 9 類：[[修理零附件]]（不含醫療零附件）。\n第 10 類：其他方面軍品，以[[經援戰地民間所需物資]]為主。\n戰時應優先建立存量：第[[1、3、5、9]]類", "src": ""}, {"id": "q6", "cat": "補給與運輸", "q": "補給管理流程為何？", "a": "[[需求]]、[[獲得]]、[[儲存]]與[[分配]]。", "src": ""}, {"id": "q7", "cat": "補給與運輸", "q": "運輸方式分為哪五類？", "a": "（1）[[公路運輸]]\n（2）[[鐵道運輸]]\n（3）[[水路運輸]]\n（4）[[空中運輸]]\n（5）[[管道運輸]]：以[[油管]]及其控制設備所從事之輸送作業。", "src": ""}, {"id": "q8", "cat": "衛勤", "q": "戰時傷檢分類（四色）為何？", "a": "紅色（[[立即處理]]）：有立即生命危險，但若及時急救，存活率高。\n黃色（[[暫緩處理]]）：受中度至重度傷害，有潛在生命危險，但稍微延遲處置並不會立即致命。\n綠色（[[輕傷]]）：輕微受傷，沒有立即生命危險。\n黑色（[[瀕死/死亡|瀕死死亡|死亡|瀕死]]）：已死亡，或傷勢過重在現有醫療資源下無法存活。", "src": ""}, {"id": "q9", "cat": "衛勤", "q": "何謂「二段三級制」？", "a": "層級區分為「[[部隊衛勤]]」與「[[地區醫療]]」二段，分設一至三級衛生單位作業\n1、第一段部隊衛勤：\n（1）第一級為[[單位衛勤]]：各級醫務中隊、醫務所、醫務室。\n（2）第二級為[[地區衛勤]]：為[[陸軍後勤指揮部]]各地區支援指揮部之衛生隊。\n2、第二段地區醫療：屬第三級之衛勤作業，包括[[三軍總醫院]]、國軍醫院及其他專業衛生單位。", "src": ""}, {"id": "q10", "cat": "衛勤", "q": "軍醫體系層級區分表中，各級的任務性質、作業單位與專業指管為何？", "a": "第一段第一級（單位衛勤）\n任務性質：預防醫學推展、[[單位保健室開設]]、傷患到院前緊急救護\n作業單位：軍種建制衛生排、組及[[醫務隊]]\n專業指管：[[各軍種司令部軍醫組]]\n第一段第二級（地區衛勤）\n任務性質：地區醫務所、[[收容中心開設]]、傷患到院前緊急救護\n作業單位：[[衛生群（連）及野戰醫院|衛生群及野戰醫院|衛生群連及野戰醫院]]\n專業指管：[[陸軍後勤指揮部軍醫組]]\n第二段第三級（地區醫療）\n任務性質：[[傷患臨床醫療]]\n作業單位：[[國軍地區（總）醫院|國軍地區總醫院|國軍地區醫院]]\n專業指管：[[國防部軍醫局]]", "src": ""}, {"id": "q11", "cat": "採購", "q": "政府採購法所稱採購區分為何？各類定義為何？", "a": "政府採購法所稱採購，指[[工程]]之定作、[[財物]]之買受、定製、承租及[[勞務]]之委任或僱傭等。\n工程：指在地面下新建、增建、改建、修建、拆除[[構造物]]與其所屬設備及[[改變自然環境]]之行為。\n財物：指各種物品（[[生鮮農漁產品]]除外）、材料、設備、機具與其他動產、不動產、權利及其他經主管機關認定之財物。\n勞務：指專業服務、技術服務、資訊服務、研究發展、營運管理、維修、訓練、勞力及其他經主管機關認定之勞務。", "src": ""}, {"id": "q12", "cat": "採購", "q": "採購金額如何區分（小額、公告、查核、巨額）？", "a": "小額採購：[[15萬元以下|15萬以下]]\n未達公告金額逾公告金額十分之一：15萬元（不含）至[[100萬元|100萬]]（不含）\n公告金額：工程、財物、勞務均為[[150萬元|150萬]]\n查核金額：工程[[5,000萬元|5000萬]]、財物[[5,000萬元|5000萬]]、勞務[[1,000萬元|1000萬]]\n巨額採購：工程[[2億元以上|2億以上]]、財物[[1億元以上|1億以上]]、勞務[[2,000萬元以上|2000萬以上]]", "src": ""}, {"id": "q13", "cat": "採購", "q": "招標方式有哪三種？", "a": "[[公開招標]]、[[選擇性招標]]、[[限制性招標]]", "src": ""}, {"id": "q14", "cat": "後勤組織與指管", "q": "受支援部隊類型與支援方式為何？", "a": "[[過境部隊]]：由過境作戰地區之所屬[[地支部]]，對過境部隊需求完成後勤支援。\n[[增援部隊]]：受增援作戰區之地支部，對奉命令增援部隊作戰需求完成後勤支援。", "src": ""}, {"id": "q15", "cat": "後勤組織與指管", "q": "空軍後勤組織體系（D、I、O）為何？", "a": "專業後勤（[[D]]）：乃[[專業指揮部]]階層之職責，以[[建立戰力]]為主。\n舉凡基地發展、專業補給、後方與後勤區運輸、生產（[[五級]]）修護及對場站專業支援，均為專業後勤。\n場站後勤（[[I]]）：屬於空軍[[修護補給部隊]]之職責，以[[增進戰力]]為主。\n通常基地補給、場站（[[三，四級|三四級]]）修護、部隊（停機線）修護支援及補給支援區內各使用單位之補給品支援、管制與處理，均屬場站後勤範疇。\n單位後勤（[[O]]）：為[[各部隊]]之職責，以[[維持戰力]]為主。\n凡使用單位補給作業及武器、裝備（[[一、二級|一二級]]）維護，均單位後勤範疇。", "src": ""}, {"id": "q16", "cat": "後勤組織與指管", "q": "後勤如何區分（通用聯合後勤與軍種專用後勤）？", "a": "[[通用聯合後勤]]：對兩個軍種以上通用性裝備（軍品）補給、保修及運輸、衛勤等勤務，由通用聯合後勤機構（[[陸軍後勤指揮部]]）統一指揮、掌握、運用，支援國軍部隊作戰。\n[[軍種專用後勤]]：各軍種基於任務及作戰需要，建立軍種專用裝備（軍品）之補給及保修勤務，支援部隊作戰。", "src": ""}, {"id": "q17", "cat": "後勤組織與指管", "q": "戰時後勤指管（聯合作戰指揮中心與戰爭支援中心編組圖）架構為何？", "a": "總統 → [[參謀總長]]；總統另直接指揮[[政軍指揮中心]]。\n參謀總長 → 聯合作戰指揮中心（作戰指揮體系）及[[戰爭支援中心]]（作戰支援體系）。\n聯合作戰指揮中心編成：人事中心、情報中心、[[後勤中心]]、[[指管系統中心]]、政戰中心；下轄[[次級聯合作戰指揮中心]]。\n作戰支援體系：戰爭支援中心、[[臺閩戰力綜合協調中心]]、政軍指揮中心（[[國防事務作業組]]、[[全民動員整備組]]，跨部會編組）。\n運作關係：聯合作戰指揮中心向戰爭支援中心「[[提出需求]]」→ 戰爭支援中心向政軍指揮中心「[[資源申請]]」→ 政軍指揮中心「支援」臺閩戰力綜合協調中心 → 臺閩戰力綜合協調中心「支援」聯合作戰指揮中心。\n（實線：指揮管制關係；虛線：支援協調關係）", "src": ""}, {"id": "q18", "cat": "後勤組織與指管", "q": "聯合作戰指揮中心後勤中心的編組為何？", "a": "[[主任室]]下轄六組：\n[[任務管制組]]、[[後勤支援組]]、[[衛勤支援組]]、[[物力動員管制組]]、[[後勤作業管制組]]、[[聯合運輸管制組]]", "src": ""}, {"id": "q19", "cat": "後勤組織與指管", "q": "軍事裝備投資建案之計畫階段，四項作業文件與主責單位為何？", "a": "作戰(研發)需求文件－[[參謀本部]]\n系統分析文件－[[整評司]]\n期程工項文件－[[軍備局]]\n整體獲得規劃書－[[戰規司]]", "src": ""}, {"id": "q20", "cat": "後勤組織與指管", "q": "「三高一長」品項指的是什麼？", "a": "[[高單價]]、[[高裝置數]]、[[高配換率]]、[[長交期]]", "src": ""}]}, {"title": "空軍作戰概論", "items": [{"id": "q1", "cat": "填空題", "q": "空軍基本特性計有高高度、遠航程及[[大速度]]三項。", "a": "", "src": "第一單元：空軍作戰概述"}, {"id": "q2", "cat": "填空題", "q": "C5ISR系統指管通資網情監偵，其英文全名為Command, Control, Communications, Computers, [[Cyber]], Intelligence, Surveillance and Reconnaissance。", "a": "", "src": "第二單元：空軍概況"}, {"id": "q3", "cat": "填空題", "q": "空軍作戰基本型態，基於軍種特性與組織體系，由專設指揮機構以統一指揮、集中管制各部隊作戰，故以[[作戰管制]]為空軍作戰指揮基本型態。", "a": "", "src": "第二單元：空軍概況"}, {"id": "q4", "cat": "填空題", "q": "我國新採購之F-16V (Block 70) 多用途戰鬥機，配備諾格公司研製之[[AN/APG-83 SABR|APG-83|APG-83 SABR|SABR]]主動電子掃描陣列（AESA）雷達，具備先進多目標追蹤與射控能力。", "a": "", "src": "第三單元：空軍新式武器介紹"}, {"id": "q5", "cat": "填空題", "q": "愛國者三型增程型（PAC-3 MSE）飛彈採用雙脈衝固態火箭發動機，其終端攔截目標方式採[[碰撞殺傷|hit-to-kill]]動能殺傷技術。", "a": "", "src": "第三單元：空軍新式武器介紹"}, {"id": "q6", "cat": "填空題", "q": "中科院「強弓專案」研製之國造天弓四型（強弓一型）防空飛彈系統，設計最大攔截高度可達[[229,000|22.9萬|229000]]英呎（約70公里），定位比擬高空層飛彈防禦。", "a": "", "src": "第三單元：空軍新式武器介紹"}, {"id": "q7", "cat": "填空題", "q": "我國籌購之NASAMS國家先進地對空飛彈系統，地面防空配賦主要延伸型攔截飛彈型號為[[AMRAAM-ER]]，有效攔截距離逾27.7浬。", "a": "", "src": "第三單元：空軍新式武器介紹"}, {"id": "q8", "cat": "填空題", "q": "擊殺鏈（Kill Chain）為指揮官於聯合目標處理程序第五步驟執行之程序，其六大循環步驟英文簡稱為[[F2T2EA]]。", "a": "", "src": "第四單元：空軍無人機作戰運用"}, {"id": "q9", "cat": "填空題", "q": "空軍中隊（連級）以上基（陣）地自衛戰鬥編組，應區分為指揮組、守備隊、機動隊、[[防護隊]]及預備隊等五個任務隊。", "a": "", "src": "第三單元：基（陣）地防衛作戰"}, {"id": "q10", "cat": "填空題", "q": "空軍電子戰係運用電磁與指向性能量，現代戰場已全面進入「[[電磁頻譜作戰|EMSO]]」時代，電磁頻譜成為與陸、海、空、天、網並列之獨立作戰域。", "a": "", "src": "第三單元：電子戰"}, {"id": "q11", "cat": "填空題", "q": "聯合防空作戰範圍包括積極防空與[[消極防空]]兩種，後者乃運用疏散、掩蔽、偽裝及防護等各項措施，以減低敵空中襲擊效果。", "a": "", "src": "第三單元：空軍作戰類型介紹"}, {"id": "q12", "cat": "填空題", "q": "空軍反制作戰目標物重心選擇，首在敵作戰指揮中心、機場跑滑道、[[防空飛彈陣地]]、油彈庫、空軍飛機及重要修護補給中心等。", "a": "", "src": "第三單元：空軍作戰類型介紹"}, {"id": "q13", "cat": "填空題", "q": "密接支援作戰之空援申請，陸軍由營級（含）以上單位提出，海軍以[[單艦]]為最低申請單位，按JAOC程序作業核轉處理。", "a": "", "src": "第三單元：密接支援作戰"}, {"id": "q14", "cat": "填空題", "q": "「臺灣之盾」（T-Dome）以美製[[IBCS|Integrated Battle Command System]]整合戰鬥指揮系統作為串接感測與射手節點之神經中樞骨幹，提升跨平臺協同攔截效能。", "a": "", "src": "第六單元：課程總結（臺灣之盾概述）"}, {"id": "q15", "cat": "填空題", "q": "國軍「作戰階段」區分為常態應處、備戰部署、聯合反登陸、濱海暨灘岸戰鬥、縱深防禦與[[持久作戰]]。", "a": "", "src": "第一單元：空軍作戰概述"}, {"id": "q16", "cat": "填空題", "q": "我國向美採購之MQ-9B無人機，其採購型號為[[SeaGuardian|海衛士]]構型，具備海洋長航程監偵及反潛任務酬載能力。", "a": "", "src": "第三單元：空軍新式武器介紹"}, {"id": "q17", "cat": "填空題", "q": "無人機於防空作戰中運用偽電子輻射信號使敵誤判，誘使敵艦船團消耗防空飛彈之作戰類型稱為[[防空誘標]]。", "a": "", "src": "第四單元：空軍無人機作戰運用"}, {"id": "q18", "cat": "填空題", "q": "空軍後勤支援設（施）備與所需補給品，依作戰構想採縱深配置與[[分區混儲]]，增加支援彈性，確保持續支援能力與韌性。", "a": "", "src": "第二單元：空軍情報、後勤及資電作戰"}, {"id": "q19", "cat": "填空題", "q": "空軍指管戰管電子系統中，早期預警雷達具備[[戰術彈道飛彈]]、汽燃式目標及水面目標等偵蒐能力，提升防空作戰整體效益。", "a": "", "src": "第二單元：空軍指管電子系統"}, {"id": "q20", "cat": "填空題", "q": "戰時基（陣）地反突擊作戰應秉持速戰速決原則，務使突擊之敵不能如期擴張、不能如期破壞目標、不能如期佔領要地及[[不能如期建立支撐點]]。", "a": "", "src": "第三單元：基（陣）地防衛作戰"}, {"id": "q21", "cat": "填空題", "q": "獨立陣地自衛戰鬥作戰概念，本「[[獨立作戰，固守待援，主動反制，相機策應]]」精神，藉綿密陣地編組及精實戰備整備，確保陣地安全。", "a": "", "src": "第三單元：獨立陣地自衛戰鬥"}, {"id": "q22", "cat": "填空題", "q": "聯合空降作戰特遣部隊指揮官派遣規定，聯合空降特遣部隊指揮官通常由[[空軍]]軍官派任，空降部隊指揮官由陸軍派任。", "a": "", "src": "第二單元：聯合空降作戰"}, {"id": "q23", "cat": "填空題", "q": "AIM-9X Block II短程空對空飛彈，其導引方式採用128×128元件[[焦平面陣列成像|紅外線影像導引|焦平面陣列]]尋標器，具備優異之高離軸發射與抗干擾能力。", "a": "", "src": "第三單元：空軍新式武器介紹"}, {"id": "q24", "cat": "填空題", "q": "現階段空軍戰力整建依「防衛固守，重層嚇阻」戰略，聚焦於早期預警、防敵奇襲與[[遠距接戰]]三大面向。", "a": "", "src": "第六單元：課程總結"}, {"id": "q25", "cat": "簡答題", "q": "請簡述空軍的基本特性為何？", "a": "(一)[[高高度]]：武器升限已大幅提高，能在高空發揮無比威力。\n(二)[[遠航程]]：可經由空中到達任何地區，不受[[地障]]阻隔。\n(三)[[大速度]]：航具以數倍音速飛行，壓縮時空因素，改變戰爭型態。", "src": "第一單元：空軍作戰概述"}, {"id": "q26", "cat": "簡答題", "q": "空軍作戰指揮部平時與戰時任務為何？", "a": "(一)平時任務：負責[[防空識別區]]及周邊空域內空中航情監偵、識別、攔截、管制與戰備任務訓練。\n(二)戰時任務：依[[聯合作戰指揮中心]]之令，指揮管制飛行與防空部隊遂行[[聯合制空作戰]]任務。", "src": "第二單元：空軍概況"}, {"id": "q27", "cat": "簡答題", "q": "請簡述空軍作戰之四項核心作戰能力為何？", "a": "(一)[[機動力]]：具優越穿越與遠程攻擊能力，戰力可於所望時空迅速集中、展開或轉移。\n(二)[[打擊力]]：能攜帶威力強大及遠距精準打擊武器，對敵目標具摧毀或殺傷能力。\n(三)[[立即反應能力]]：具擔任多項任務能力，能針對突發狀況立即採取因應與作戰行動。\n(四)[[彈性運用]]：能同時擔任空對空、空對面多重任務，迅速改變作戰任務。", "src": "第一單元：空軍作戰概述"}, {"id": "q28", "cat": "簡答題", "q": "請簡述空軍作戰之四項主要作戰限制為何？", "a": "(一)空軍兵（火）力發揚受[[戰略構想]]（攻、守勢）限制。\n(二)空軍基地目標顯著，[[無法移轉]]，易遭攻擊。\n(三)空軍作戰取決於敵我[[指管]]、資訊傳遞、資電攻擊及防護能力。\n(四)空軍戰力整建受[[科技]]、人力、物力、[[財力]]限制。", "src": "第一單元：空軍作戰概述"}, {"id": "q29", "cat": "簡答題", "q": "請簡述「聯合空中作戰指揮中心（JAOC）」五大任務中心編組為何？", "a": "(一)[[人事中心]]：以人行處為主體編成。\n(二)[[情報中心]]：以情報處（司令部軍情處）為主體編成。\n(三)[[作戰中心]]：以作戰處（戰訓處、教準部教訓處及防空部作訓處）為主體編成。\n(四)[[後勤中心]]：以後勤處為主體編成。\n(五)[[指管系統中心]]：以[[通資處]]為主體編成。\n（另涵蓋[[政治作戰中心]]協力作戰運作）。", "src": "第二單元：空軍概況"}, {"id": "q30", "cat": "簡答題", "q": "何謂「不對稱作戰」？", "a": "不對稱作戰是攻擊或利用敵人之[[弱點]]及擾亂敵人[[作戰重心]]，而非攻擊敵人強點的一種作戰方式；以創新思維善用[[臺灣海峽天塹]]與地理縱深，[[以小博大]]、避其鋒芒、擊其弱點。", "src": "第一單元：空軍作戰概述"}, {"id": "q31", "cat": "簡答題", "q": "請列舉空軍13大作戰類型。", "a": "[[聯合防空作戰]]、[[反制作戰]]、[[掃蕩作戰]]、[[掩護作戰]]、[[戰術偵察作戰]]、[[偵巡作戰]]、[[密接支援作戰]]、[[阻絕作戰]]、[[反潛作戰]]、[[運兵作戰]]、[[電子戰]]、[[基（陣）地防衛作戰|基陣地防衛作戰|基地防衛作戰]]、[[搜救任務]]等13種作戰類型。", "src": "第三單元：空軍作戰類型介紹"}, {"id": "q32", "cat": "簡答題", "q": "空軍「反制作戰」指導為何？目標物重心選擇為何？", "a": "(一)指導：以所要兵力聯合友軍適時實施反制作戰，[[摧毀或癱瘓]]敵空軍及其作戰體系與持續戰力，爭取並保持全面或局部[[空優]]，確保我三軍安全與行動自由。\n(二)目標物重心選擇：敵[[作戰指揮中心]]、[[機場跑滑道]]、[[防空飛彈陣地]]、[[油彈庫]]、空軍飛機及重要[[修護補給中心]]等。", "src": "第三單元：空軍作戰類型介紹"}, {"id": "q33", "cat": "簡答題", "q": "空軍「密接支援作戰」目的為何？目標物重心選擇為何？", "a": "(一)目的：配合友軍作戰構想及臨機狀況，密切協調以所要兵力密接支援友軍，使空中與地（海）面火力適切配合，摧毀對友軍[[危害最大]]之目標。\n(二)目標重心選擇：集結或[[機動中之部隊]]、作戰海域內敵作戰與[[運輸艦艇]]、敵[[飛彈與砲兵陣地]]、敵[[指揮所]]與防禦設施等。", "src": "第三單元：密接支援作戰"}, {"id": "q34", "cat": "簡答題", "q": "空軍基地幅員廣闊，其基（陣）地防衛作戰之四項特性與限制為何？", "a": "(一)[[幅員廣闊目標顯著]]：基地佔地廣，跑道與機庫顯著，日夜均易識別且敵易滲入。\n(二)[[設施固定且暴露於地面]]：跑滑道、停機坪、油彈庫等均暴露地面，偽裝隱蔽困難。\n(三)[[交通便利、敵進出容易]]：聯外交通便利，有利敵運用輸具機動接近或脫離。\n(四)[[地形平坦易於空降]]：跑道周邊地形平坦開闊，易成為敵軍優良空降場。", "src": "第三單元：基（陣）地防衛作戰"}, {"id": "q35", "cat": "簡答題", "q": "擊殺鏈（F2T2EA）六步驟之英文代號與具體內涵為何？", "a": "(一)[[Find]]（目標獲得）：偵蒐目標。\n(二)[[Fix]]（目標研判）：目標識別及標定。\n(三)[[Track]]（目標追蹤）：持續追蹤目標運動。\n(四)[[Target]]（目標分析）：鎖定目標並運用系統分析決策接戰武器。\n(五)[[Engage]]（目標接戰）：下達接戰命令。\n(六)[[Assess]]（效果評估）：攻擊後戰（效）果評估。", "src": "第四單元：空軍無人機作戰運用"}, {"id": "q36", "cat": "簡答題", "q": "聯合目標處理程序（Joint Targeting Cycle）六大步驟為何？", "a": "第一步：[[指揮官企圖目標處理指導]]。\n第二步：[[建立目標與優先順序]]。\n第三步：[[接戰能力分析]]。\n第四步：[[指揮官決心與兵火力分配]]。\n第五步：[[計畫與執行]]（進入擊殺鏈流程）。\n第六步：[[效果評估]]。", "src": "第四單元：空軍無人機作戰運用"}, {"id": "q37", "cat": "簡答題", "q": "空軍參與軍種聯合作戰中，支援陸軍之「能力」與「限制」為何？", "a": "(一)能力：可提供陸軍[[空中偵察]]、[[阻絕]]、[[密接支援]]、掩護、[[空降]]、空運與空投等支援。\n(二)限制：易受敵空中與防空砲火威脅，且受機場設施、[[戰管能力]]、航程、武器系統及目標區地形狀況限制，對[[天候]]影響尤為敏感。", "src": "第二單元：軍種聯合作戰"}, {"id": "q38", "cat": "簡答題", "q": "空軍參與軍種聯合作戰中，支援海軍之「能力」與「限制」為何？", "a": "(一)能力：可提供海軍空中偵察、阻絕、密接支援、[[掩護海上防衛]]、[[兩棲突擊]]與[[海上運輸]]等支援。\n(二)限制：受[[港口設施]]、基地距離、[[海上補給能量]]、武器系統及目標區地形狀況限制，且對[[海上天候]]變化尤為敏感。", "src": "第二單元：軍種聯合作戰"}, {"id": "q39", "cat": "簡答題", "q": "獨立陣地自衛戰鬥中，「制敵於機先」對突發狀況處置之要求為何？", "a": "對各種突發狀況處置，須具有「[[警覺]]」、「[[膽識]]」、「[[定力]]」與絕對「[[信心]]」，並應以「[[機智]]」、「[[勇敢]]」、「[[迅捷]]」、「[[斷然果敢]]」之行動，使事事均能制敵機先，於短期內獲得弭患效果。", "src": "第三單元：獨立陣地自衛戰鬥"}, {"id": "q40", "cat": "簡答題", "q": "戰時空軍基（陣）地反突擊作戰之「四不原則」為何？", "a": "反突擊作戰秉持[[速戰速決]]原則，務使突擊之敵：\n(一)「[[不能如期擴張]]」\n(二)「[[不能如期破壞目標]]」\n(三)「[[不能如期佔領要地]]」\n(四)「[[不能如期建立支撐點]]」", "src": "第三單元：基（陣）地防衛作戰"}, {"id": "q41", "cat": "簡答題", "q": "空軍新式武器中，NASAMS先進地對空飛彈系統在臺海防衛作戰中預期扮演之角色為何？", "a": "(一)補強[[中程防空]]火網密度，特別針對[[無人機]]、[[巡弋飛彈]]及中低空戰機提供有效攔截，填補愛國者與天弓高層防空之火力空隙。\n(二)具高度[[模組化]]與機動部署彈性，部署於[[雙北]]政軍中樞周邊，強化首都圈空防韌性與存活率。\n(三)彈藥與[[F-16]]機隊通用（[[AIM-120]]/AIM-9X），簡化後勤維保。", "src": "第三單元：空軍新式武器介紹"}, {"id": "q42", "cat": "簡答題", "q": "愛國者PAC-3 MSE型飛彈相較於標準PAC-3飛彈，主要性能提升與操作限制各為何？", "a": "(一)提升：配備大型[[雙脈衝固態火箭發動機]]與加大尾翼，射程提升至[[25~33.3浬|25至33.3浬|25-33.3浬]]，擴大高空防禦及反彈道飛彈之攔截縱深與效能。\n(二)限制：彈體較大使單具發射架裝載數由[[16]]枚降至[[12]]枚；造價昂貴需與中低層防空搭配；新舊彈種混合編裝之後勤整補整合需時磨合。", "src": "第三單元：空軍新式武器介紹"}, {"id": "q43", "cat": "簡答題", "q": "國造天弓四型（強弓一型）防空飛彈系統之研發特點與預期戰略定位為何？", "a": "(一)研發特點：採[[雙節固態火箭]]推進，最大速度逾[[5馬赫]]，攔截高度達[[22.9萬呎|229000呎]]（約70公里），配備新一代主動相列（AESA）強弓雷達，具[[反彈道飛彈]]能量。\n(二)戰略定位：定位近似[[戰區高空防禦飛彈|THAAD]]，擔任「臺灣之盾」[[最外層]]前置感測與高空攔截主力，與愛國者及天弓三型實施協同接戰。", "src": "第三單元：空軍新式武器介紹"}, {"id": "q44", "cat": "簡答題", "q": "空軍運兵作戰之六種主要作戰方式為何？", "a": "(一)[[空降]]：運送空降部隊及其裝備至目標區行空降作戰。\n(二)[[空運著陸]]：運送戰鬥部隊及其裝備著陸於目標區。\n(三)[[空投]]：載運物資、武器等至預定區實施空投卸載。\n(四)[[空中運補]]：載運補給品著陸實施補給與再補給。\n(五)[[空中後送]]：將傷患、戰俘、裝備運送至後方。\n(六)[[特種任務]]：攜帶特種裝備實施心戰、生化戰、電戰或謀略戰。", "src": "第三單元：運兵作戰"}, {"id": "q45", "cat": "簡答題", "q": "聯合防空作戰各型防空兵（火）力之射程運用原則區分為何？", "a": "(一)[[54浬]]外：由天弓二型、[[愛國者]]、艦載標準二型飛彈及在空機視距外飛彈截擊。\n(二)54至[[20浬]]：運用[[天弓一型]]飛彈、地面警戒機及在空機截擊。\n(三)20至[[5浬]]：由陸基中程飛彈、艦載[[標準一型]]及[[麻雀飛彈]]截擊。\n(四)5浬以內：由各單位各式[[野戰防空飛彈]]及[[防空火砲]]截擊。", "src": "第三單元：聯合防空作戰"}, {"id": "q46", "cat": "簡答題", "q": "空軍司令部平時與戰時任務職掌為何？", "a": "(一)平時任務：為空軍全般[[軍政及軍備]]決策機構，依建軍構想負責制定政策及兵力整建目標，規劃戰力整備，支援空軍作戰。\n(二)戰時任務：依任務特性與分工職掌，採[[現員調配]]以支持作戰任務達成，並擔任[[北部備用聯合空中作戰指揮中心|北部備用JAOC]]（JAOC）備援接替任務。", "src": "第二單元：空軍概況"}, {"id": "q47", "cat": "簡答題", "q": "同盟作戰與聯盟作戰之定義區別為何？", "a": "(一)[[同盟]]：兩個（含）以上國家基於[[長期固定]]之共同戰略威脅或利益，締結軍事協防組織與[[條約]]，簽約國在遭共同威脅時依約遂行之聯合軍事作戰。\n(二)[[聯盟]]：兩個（含）以上國家基於[[特定突發事態]]或特定目的，所形成之[[暫時性]]共同軍事行動關係。", "src": "第二單元：多國作戰"}, {"id": "q48", "cat": "簡答題", "q": "大型無人機在空軍作戰運用上面臨的五項主要特性與限制為何？", "a": "(一)[[雷達與紅外線探測]]：體積大、靈活度不足，易遭敵防空系統偵獲。\n(二)[[操作複雜]]：地面控制站配置複雜且需長時間專業訓練，維保成本高。\n(三)[[電子干擾脆弱性]]：易遭敵電磁脈衝或電子干擾癱瘓GNSS衛星導航與導控鏈路。\n(四)[[預算成本高]]：研發製造與全壽期維護成本高昂。\n(五)[[空域管制複雜]]：需劃設專屬空域與航道，增加航管與戰管複雜度。", "src": "第四單元：空軍無人機作戰運用"}, {"id": "q49", "cat": "申論題", "q": "探究共軍「正義使命2025」軍演的戰略與戰術意涵。", "a": "一、戰略意涵：\n(一)[[戰略威懾與警告]]：演習非僅劍指臺灣，更重點威懾外部干涉勢力（美日同盟），對日本首相「[[存亡危機事態]]」論述及美國對臺大規模軍售傳遞強烈戰略反制訊息。\n(二)武力犯臺三階段戰略驗證：演練「[[切斷外部援助]]、[[澈底孤立臺灣]]、[[消滅被孤立之抵抗力量]]」，展示快速封鎖與迫降對手之新戰略模式。\n(三)主權管轄之[[法律戰]]延伸：海警巡護艦以「[[環臺執法]]」名義進入烏坵、馬祖水域，演練海上登船搜查扣押（VBSS），意圖實質延伸北京對臺海之法律管轄事實。\n二、戰術意涵：\n(一)跨晝夜高強度壓迫：長達[[44小時]]跨晝夜演訓，大批機群迫近中線，採取不預告演習截止之[[神經戰]]模式，極限消耗國軍應變兵力與警戒能量。\n(二)遠程火箭戰力驗證：於基隆東北與臺南西方實彈射擊[[27枚]]遠程火箭，落點逼近領海，展示[[200公里]]跨海精準打擊與低成本飽和壓迫能力，對我高單價防空飛彈形成不對稱成本消耗壓力。\n(三)東部空中機動作戰演練：出動[[075型]]兩棲攻擊艦打擊群於東部外海演訓，模擬直升機立體垂直投送特戰部隊，威脅我花蓮、臺東戰力保存洞庫與基地節點。\n(四)外線立體懾阻（[[A2/AD|A2AD]]）：於南北兩端空域部署[[轟-6|轟6|H-6]]與電戰機群，模擬抗擊外軍干預艦隊，落實區域拒止作戰構想。", "src": "專文討論一：正義使命的真正使命？探究共軍「正義使命2025」軍演的戰略與戰術意涵"}, {"id": "q50", "cat": "申論題", "q": "評析「臺灣之盾」（T-Dome）之建構架構、運作原理與限制性。", "a": "一、核心定義與架構：\n「臺灣之盾」並非單一全新武器，而是「[[體系整合工程]]」，以自動化C5ISR架構串接「感測器（Sensors）」與「射手（Shooters）」，整合陸基愛國者、天弓系列、強弓四型、NASAMS及艦載標準飛彈，形成「[[多感測對多射手]]」之網狀化防空擊殺網（[[Kill Web]]）。\n二、運作原理：\n(一)指管神經骨幹：以自動化C5ISR及籌獲美製[[IBCS]]（整合戰鬥指揮系統）為核心，建立即時「[[共同作戰圖像|COP]]（COP）」。\n(二)跨系統網狀接戰：突破傳統單一雷達導控單一飛彈限制，實現「A系統偵測、B系統接戰（[[A射B導]]）」，依威脅特性選派最適武器。\n(三)多層防禦與威脅分流：自外層強弓高空攔截（70公里）、愛國者/天弓中高空，至NASAMS中低空及[[刺針]]野戰防空，實施[[分層分流]]防禦。\n三、現階段限制性與挑戰：\n(一)[[政策範疇定義]]尚待釐清：屬全島性防禦或核心政軍關鍵基礎設施防護，藍圖規劃仍須精確界定。\n(二)系統集合工程（[[SoSE]]）能量不足：國防產業長期缺乏跨平臺大型系統軟硬體整合能量，介面整合難度極高。\n(三)[[成本交換比]]嚴重失衡：以高單價飛彈攔截低成本遠程火箭或無人機蜂群面臨財政與庫存消耗挑戰，反無人機硬殺手段（機砲、雷射）建置相對落後。", "src": "第六單元：課程總結（臺灣「T-Dome」概述）"}, {"id": "q51", "cat": "申論題", "q": "從「灰色地帶衝突」與「成本強加理論」評析中共無人機戰略化對臺灣防空體系之挑戰與轉型策略。", "a": "一、理論框架與中共無人機行動本質：\n(一)[[灰色地帶衝突]]（[[馬扎爾]]理論）：中共將無人機活動「[[常態化、制度化]]」，透過低於戰爭門檻之侵擾，製造防禦方「回應過度恐升高衝突、回應不足則默許侵蝕現狀」之決策困境。\n(二)[[成本強加理論]]（[[卡倫博恩]]模型）：共軍無需發動決戰，僅需以低成本、長滯空無人機（[[TB-001]]、BZK-005）頻繁擾臺，迫使國軍反覆啟動高成本雷達、戰機升空與指管流程，形成長期「[[制度性消耗]]」。\n二、對臺灣防空之具體挑戰：\n(一)雷達幾何視距與時窗壓縮：中央山脈地形遮蔽與[[地球曲率]]限制低空偵獲距離，疊加垂直集中式多層授權程序（C2耗時[[4.5~6分鐘|4.5至6分鐘|4.5-6分鐘]]），使前線反應時窗急遽收縮至接近零。\n(二)[[空情圖像碎片化]]：軍、警、海巡與民航各自獨立，缺乏跨機關即時感測融合平臺。\n三、臺灣防空體系轉型策略：\n(一)交戰規則（ROE）適度調整：在特定防區下放前線指揮官實施「[[軟殺電磁干擾]]」權限，並建立[[干擾落區|Fallout Zone]]（Fallout Zone）預判以管控附帶損害風險。\n(二)建立跨軍種[[感測器融合平臺]]：推動軍民雷達與無人載具資訊即時共享，運用AI輔助威脅識別分類。\n(三)落實[[任務導向指揮]]（去中心化指管）：借鑑[[烏克蘭]]戰時分散授權經驗，賦予基層部隊接戰彈性，提升體系韌性。", "src": "專文討論四：中共無人機戰略化與臺灣防空轉型分析"}, {"id": "q52", "cat": "申論題", "q": "評析中共人工智慧（AI）軍事技術創新在關鍵領域之應用、衍生問題與挑戰。", "a": "一、AI在共軍關鍵軍事領域之應用：\n(一)[[指揮決策與兵棋推演]]：運用AI演算法快速處理多維戰場大數據，自動生成作戰方案與最佳化接戰決策建議。\n(二)[[自主無人作戰與群體協同]]：實現無人機群、地面無人戰車及水面無人艇（USV/ROV）之自主編隊、協同偵蒐、目標分配與飽和[[蜂群攻擊]]。\n(三)[[智慧化武器系統]]：防空反導系統具備自主目標威脅評估與攔截軌道優化，提升精準打擊度與突防效能。\n二、衍生問題與面臨之挑戰：\n(一)[[跨平臺數據融合瓶頸]]：陸海空天各感測節點數據格式、通訊協議未完全統一，跨領域資訊實時融合存在技術障礙。\n(二)[[極端戰場環境適應性限制]]：在強電磁干擾、通訊遮斷、惡劣天候及複雜城鎮/山區地形下，AI演算法易產生特徵識別錯誤、導航偏差或敵我辨識混淆。\n(三)演算法「[[黑箱]]」與軍事倫理法律爭議：自動決策缺乏邏輯[[可解釋性]]，錯誤發生時難以究責（如友軍誤擊），且自主致死武器（[[LAWS]]）面臨國際人道法規與戰爭法之高度質疑。\n(四)[[外部技術封鎖制約]]：美歐對關鍵晶片、高端運算與先進製程實施出口管制，制約共軍AI高階軍事算力之持續發展。", "src": "專文討論三：中共軍事技術創新研究：人工智能應用衍生問題與挑戰分析"}, {"id": "q53", "cat": "申論題", "q": "運用歷史制度主義分析中共從「一國兩制」到「臺灣方案」之論述演變與制度意涵。", "a": "一、歷史制度主義分析架構：\n將「一國兩制」視為具自主性之制度變項，其形成後展現「[[路徑依賴|Path Dependence]]（Path Dependence）」與自我強化機制，對歷任中共領導人政策形成結構性制約；其制度變遷主要透過「[[疊加|Layering]]（Layering）」、「[[轉換|Conversion]]（Conversion）」與「[[漂移|Drift]]（Drift）」等增量變遷模式展開。\n二、論述演變脈絡：\n(一)早期彈性與路徑鎖定：自「[[葉九條]]」、「[[鄧六條]]」確立「和平統一、一國兩制」底線框架，曾有保留軍隊與司法獨立等相對寬鬆設想，但「一中」底線已鎖定政策路徑。\n(二)「臺灣方案」之提出（疊加與轉換）：習近平於[[2019]]年提出探索「兩制臺灣方案」，工作重點由「爭取統一」轉向「推進並落實統一後治理」；在原制度框架疊加「新時代黨解決臺灣問題總體方略」與「[[愛國者治臺]]」原則。\n(三)香港經驗促使制度漂移：香港反送中後，中共重申「一國」絕對高於「兩制」，安全控管邏輯凌駕自治彈性，使臺灣方案實質朝「[[全面管治]]」與行政隸屬收緊。\n三、制度意涵與臺灣啟示：\n中共涉臺論述演進呈現「寬鬆度持續收緊、僵化度提高」之趨勢。「一國兩制臺灣方案」之本質仍為「[[一國一府兩制]]」，其終極目標為消滅中華民國主權；臺灣主流民意之否定乃是基於制度存續與守護民主自由體制之理性選擇。", "src": "專文討論二：從「一國兩制」到「臺灣方案」：論述演變的制度分析"}, {"id": "q54", "cat": "申論題", "q": "結合不對稱作戰思維與多軍兵種聯合擊殺網，申論空軍未來空防韌性建構與戰力整建方向。", "a": "一、戰略背景與不對稱思維核心：\n面對共軍殲-20匿蹤戰機、遠程火箭及無人機多維侵擾，空軍秉持「[[防衛固守，重層嚇阻|防衛固守重層嚇阻]]」戰略，貫徹「[[避其鋒、擊其弱|避其鋒擊其弱]]」的不對稱思維，善用臺海海峽天塹與地理縱深，將作戰重點由傳統有人機對決轉向體系化生存與全域擊殺網建構。\n二、戰力整建雙軌策略：\n(一)[[國防自主]]：持續量產天弓三型並推動天弓四型（強弓一型）高空反飛彈系統部署；量產[[勇鷹]]高教機與推動下一代主力戰機（ADF）關鍵技術研發；部署[[劍翔]]反輻射無人機、雄昇及萬劍彈，厚植源頭打擊與遠距反制作戰能量。\n(二)對美採購與升級：引進F-16V (Block 70)戰機，配備AESA雷達與遠距遙攻精準彈藥（AIM-120D、AGM-84H/L）；引進愛國者PAC-3 MSE飛彈與[[NASAMS]]中近程防空系統，籌獲[[MQ-9B]]高空長程無人機，延伸戰略監偵預警縱深。\n三、空防韌性與聯合擊殺網建構方向：\n(一)[[智慧型去中心化指管]]：運用AI科技輔助C5ISR決策，引進IBCS開放式架構，打破軍種壁壘，實現「多感測對多射手（A射B導）」之彈性擊殺網，縮短偵測至打擊之反應時間。\n(二)分層防空與低成本反制作戰：建構「[[臺灣之盾]]」多層防護火網，結合機砲、雷射等硬殺裝備與定向電子干擾[[軟殺]]手段，有效分流並抵禦低成本無人機蜂群與飽和攻擊。\n(三)[[戰力防護與基地保存韌性]]：落實機動戰管雷達轉移、地下化坑道洞庫防護、精準測地與化生放核搶修損管能量，確保遭受首波打擊後仍能維持持久戰力。", "src": "第六單元：課程總結（空軍未來願景與戰略期許）"}]}];
+let cardKey = null, docKey = null;
+const bankBar = document.querySelector('#banks');
+let curBank = 0;
+try { curBank = Math.min(+localStorage.getItem('quizbank:last') || 0, BANKS.length - 1); } catch (e) {}
+const pick = n => { curBank = n; try { localStorage.setItem('quizbank:last', n); } catch (e) {}
+  bankBar.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === n));
+  document.querySelector('h1').textContent = BANKS[n].title; document.title = BANKS[n].title + ' 題庫練習'; app(BANKS[n]); };
+bankBar.innerHTML = BANKS.map((b, i) => `<button data-b="${i}">${b.title.replace(/[&<>]/g,'')}<span class="num" style="opacity:.7">（${b.items.length}）</span></button>`).join('');
+bankBar.onclick = ev => { const b = ev.target.closest('button'); if (b) pick(+b.dataset.b); };
+document.addEventListener('keydown', ev => docKey && docKey(ev));
+document.querySelector('#card').addEventListener('keydown', ev => cardKey && cardKey(ev));
+function app(BANK) {
+const KEY = 'quizbank:' + BANK.title;
+const MODES = {qa:'問答', mc:'選擇', fill:'填空'};
+const HINTS = {qa:'先自己作答（可在框內打字），再翻看答案自評對錯。', mc:'每題隨機挖掉一個關鍵詞，四選一。', fill:'答案中的關鍵詞全部挖空，輸入後對答案。', mix:'每題隨機使用問答、選擇或填空。', orig:'照題庫原本的題型出題：填空題用填空作答，簡答題、申論題用問答作答（先寫再看參考答案）。'};
+const MNAME = m => m === 'mix' ? '混合' : m === 'orig' ? '依原題型' : MODES[m];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).normalize('NFKC').toLowerCase().replace(/台/g,'臺')
+  .replace(/[\s,，、。．.・「」『』（）()\[\]【】\/\\\-~～—_:：;；'"“”‘’!！?？→]/g,'');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- parse items ----------
+const parseLine = line => {
+  const segs = []; let last = 0; const re = /\[\[(.+?)\]\]/g; let m;
+  while ((m = re.exec(line))) {
+    if (m.index > last) segs.push({t: line.slice(last, m.index)});
+    const parts = m[1].split('|');
+    segs.push({b: true, d: parts[0], alts: parts.map(norm)});
+    last = re.lastIndex;
+  }
+  if (last < line.length) segs.push({t: line.slice(last)});
+  return segs;
+};
+const items = BANK.items.map((it, idx) => {
+  const fillType = /\[\[/.test(it.q);
+  const lines = (fillType ? it.q : it.a).split('\n').map(parseLine);
+  const blanks = [];
+  lines.forEach((segs, li) => segs.forEach(s => { if (s.b) { s.i = blanks.length; s.li = li; blanks.push(s); } }));
+  return {...it, idx, fillType, lines, blanks};
+});
+const pool = [];
+{ const seen = new Set(); items.forEach(it => it.blanks.forEach(b => { const n = norm(b.d); if (!seen.has(n)) { seen.add(n); pool.push(b.d); } })); }
+const cats = [...new Set(items.map(i => i.cat))];
+
+// ---------- storage ----------
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {}
+const wrong = new Set(saved.wrong || []);
+const seenIds = new Set(saved.seen || []);
+const hasOrig = items.some(i => i.fillType);
+const S = {mode: (saved.mode === 'orig' && !hasOrig) ? 'mc' : (saved.mode || (hasOrig ? 'orig' : 'mc')), order: saved.order || 'rand', count: saved.count || 'all', cats: new Set(cats), wrongOnly: false};
+if (!S.cats.size) cats.forEach(c => S.cats.add(c));
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({wrong: [...wrong], seen: [...seenIds], mode: S.mode, order: S.order, count: S.count})); } catch (e) {} };
+
+// ---------- render helpers ----------
+const lineHTML = (segs, f) => segs.map(s => s.b ? f(s) : esc(s.t)).join('');
+const linesHTML = (lines, f) => lines.map(l => '<p>' + lineHTML(l, f) + '</p>').join('');
+const kw = s => '<span class="kw">' + esc(s.d) + '</span>';
+const gapFn = s => '<span class="gap">（　　）</span>';
+const qText = it => it.fillType ? linesHTML(it.lines, gapFn) : esc(it.q);
+const answerHTML = it => it.fillType
+  ? '<p>答：' + it.blanks.map(kw).join('、') + '</p>' + (it.blanks.some(b => b.alts.length > 1) ? '' : '')
+  : linesHTML(it.lines, kw);
+const fullQ = it => it.fillType ? linesHTML(it.lines, kw) : '';
+const inputW = d => { let w = 1.6; for (const c of d) w += /[\x00-\xff]/.test(c) ? 0.62 : 1.05; return Math.min(Math.max(w, 3.5), 28); };
+
+function renderStats() {
+  const done = items.filter(i => seenIds.has(i.id)).length;
+  $('#stats').innerHTML = `<span class="chip">共 <b class="num">${items.length}</b> 題</span>` +
+    cats.map(c => `<span class="chip">${esc(c)} <b class="num">${items.filter(i => i.cat === c).length}</b></span>`).join('') +
+    `<span class="chip">已練過 <b class="num">${done}</b></span><span class="chip">錯題 <b class="num">${wrong.size}</b></span>`;
+}
+
+function renderSetup() {
+  $('#origBtn').hidden = !hasOrig;
+  document.querySelectorAll('#segMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.mode));
+  document.querySelectorAll('#segCount button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.count));
+  document.querySelectorAll('#segOrder button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.order));
+  $('#segCats').innerHTML = cats.map(c => `<button data-c="${esc(c)}" aria-pressed="${S.cats.has(c)}">${esc(c)}（${items.filter(i => i.cat === c).length}）</button>`).join('');
+  $('#wrongOnly').setAttribute('aria-pressed', S.wrongOnly);
+  $('#wrongOnly').textContent = `只練錯題（${wrong.size}）`;
+  $('#wrongOnly').disabled = !wrong.size;
+  $('#modeHint').textContent = HINTS[S.mode];
+  const total = scope().length, n = pickN(total);
+  const all = S.cats.size === cats.length && !S.wrongOnly;
+  $('#scopeHint').textContent = all ? (n < total ? `從全部 ${items.length} 題中隨機抽 ${n} 題，` : `全部 ${items.length} 題都會出現，`) + `以「${MNAME(S.mode)}」方式作答。` : `範圍內共 ${total} 題（${S.wrongOnly ? '只練錯題' : '已篩選章節'}）` + (n < total ? `，隨機抽 ${n} 題。` : '，全部都會出。');
+  $('#start').textContent = n ? `開始練習：${MNAME(S.mode)} ${n} 題` : '沒有符合的題目';
+  $('#start').disabled = !n;
+  renderStats();
+}
+const pickN = total => S.count === 'all' ? total : Math.min(+S.count, total);
+const scope = () => items.filter(i => S.cats.has(i.cat) && (!S.wrongOnly || wrong.has(i.id)));
+
+// ---------- quiz ----------
+let Q = [], pos = 0;
+function makeEntry(it) {
+  const mode = S.mode === 'mix' ? ['qa', 'mc', 'fill'][Math.floor(Math.random() * 3)] : S.mode === 'orig' ? (it.fillType ? 'fill' : 'qa') : S.mode;
+  const e = {it, mode, state: null};
+  if (mode === 'mc') {
+    const b = it.blanks[Math.floor(Math.random() * it.blanks.length)];
+    e.b = b;
+    const ctxLine = it.lines[b.li];
+    const ctxText = norm(ctxLine.map(s => s.b ? (s === b ? '' : s.d) : s.t).join('') + (it.fillType ? '' : it.q));
+    const ok = d => { const n = norm(d); return n && !b.alts.includes(n) && !ctxText.includes(n); };
+    const used = new Set();
+    const take = (arr, k) => { const out = []; for (const d of shuffle(arr)) { const n = norm(d); if (out.length >= k) break; if (ok(d) && !used.has(n)) { used.add(n); out.push(d); } } return out; };
+    let opts = take(it.blanks.map(x => x.d), 3);
+    const L = [...b.d].length;
+    opts = opts.concat(take(pool.filter(d => { const l = [...d].length; return l >= L * 0.5 && l <= L * 2 + 1; }), 3 - opts.length));
+    if (opts.length < 3) opts = opts.concat(take(pool, 3 - opts.length));
+    e.opts = shuffle([b.d, ...opts]);
+  }
+  return e;
+}
+function start(list) {
+  const base = S.order === 'rand' ? shuffle(list) : list.slice().sort((a, b) => a.idx - b.idx);
+  Q = base.map(makeEntry); pos = 0;
+  $('#setup').hidden = true; $('#result').hidden = true; $('#browse').hidden = true; $('#quiz').hidden = false;
+  render(); scrollTo(0, 0);
+}
+function record(e, ok) {
+  e.state = ok ? 'ok' : 'bad';
+  seenIds.add(e.it.id);
+  if (ok) wrong.delete(e.it.id); else wrong.add(e.it.id);
+  save();
+}
+function render() {
+  const e = Q[pos], it = e.it;
+  const answered = Q.filter(x => x.state).length, right = Q.filter(x => x.state === 'ok').length;
+  $('#pos').textContent = `第 ${pos + 1} / ${Q.length} 題`;
+  $('#score').textContent = `答對 ${right}／已答 ${answered}`;
+  $('#barFill').style.width = (answered / Q.length * 100) + '%';
+  let h = `<span class="tag">${esc(it.cat)}</span><span class="tag m">${MODES[e.mode]}</span>`;
+  if (e.mode === 'qa') {
+    h += `<div class="q">${qText(it)}</div>`;
+    h += `<textarea id="draft" placeholder="可先在此寫下你的答案（選填）">${esc(e.draft || '')}</textarea>`;
+    if (e.shown) {
+      h += `<div class="ans">${answerHTML(it)}</div>`;
+      h += e.state ? `<div class="verdict ${e.state}">${e.state === 'ok' ? '✓ 已標記答對' : '✗ 已標記答錯，加入錯題'}</div>`
+        : `<div class="actions" style="margin-top:14px"><button class="btn pri" style="background:#1f9e64;border-color:#1f9e64;color:#fff" data-self="1">我答對了</button><button class="btn" style="background:#ffeef3;border-color:var(--pink);color:#a3123f" data-self="0">我答錯了</button></div>`;
+    }
+  } else if (e.mode === 'mc') {
+    if (it.fillType) h += `<div class="q">${linesHTML(it.lines, s => s === e.b ? '<span class="gap">（　　）</span>' : esc(s.d))}</div>`;
+    else h += `<div class="q">${esc(it.q)}</div><div class="ctx"><p>${lineHTML(it.lines[e.b.li], s => s === e.b ? '<span class="gap">（　　）</span>' : esc(s.d))}</p></div>`;
+    h += '<div class="opts">' + e.opts.map((o, i) => {
+      let cls = '';
+      if (e.state) { if (norm(o) === norm(e.b.d)) cls = 'ok'; else if (i === e.pick) cls = 'bad'; }
+      return `<button class="opt ${cls}" data-opt="${i}" ${e.state ? 'disabled' : ''}><span class="k">${'ABCD'[i]}</span><span>${esc(o)}</span></button>`;
+    }).join('') + '</div>';
+    if (e.state) h += `<div class="verdict ${e.state}">${e.state === 'ok' ? '✓ 答對了' : '✗ 答錯了，正確答案：' + esc(e.b.d)}</div><div class="ans">${it.fillType ? fullQ(it) : answerHTML(it)}</div>`;
+  } else {
+    e.vals = e.vals || [];
+    const inp = s => {
+      const v = e.vals[s.i] || '';
+      if (!e.state) return `<input class="blank" data-bi="${s.i}" value="${esc(v)}" style="width:${inputW(s.d)}em" aria-label="空格${s.i + 1}" autocomplete="off">`;
+      const ok = e.res[s.i];
+      return `<input class="blank ${ok ? 'ok' : 'bad'}" value="${esc(v)}" style="width:${inputW(s.d)}em" disabled>` + (ok ? '' : `<span class="fix bad">→${esc(s.d)}</span>`);
+    };
+    if (it.fillType) h += `<div class="q">${linesHTML(it.lines, inp)}</div>`;
+    else h += `<div class="q">${esc(it.q)}</div><div class="ctx">${linesHTML(it.lines, inp)}</div>`;
+    if (e.state) {
+      const n = e.res.filter(Boolean).length;
+      h += `<div class="verdict ${e.state}">${e.state === 'ok' ? '✓ 全部正確' : `✗ 答對 ${n} / ${it.blanks.length} 格`}${e.over ? '（已改判）' : ''}</div>`;
+      if (e.state === 'bad') h += `<div class="actions" style="margin-top:10px"><button class="btn" style="background:#eef3f8;color:#14243a;border-color:#c6d3e0" id="override">意思相同，改判為答對</button></div>`;
+    }
+  }
+  if (it.src) h += `<div class="src">出處：${esc(it.src)}</div>`;
+  const act = e.state ? '' : e.mode === 'qa' ? (e.shown ? '' : '<button class="btn pri" id="reveal">顯示答案</button>') : e.mode === 'fill' ? '<button class="btn pri" id="check">對答案</button>' : '';
+  h += `<div class="foot"><button class="btn" id="prev" ${pos ? '' : 'disabled'}>← 上一題</button>${act}<button class="btn ${e.state ? 'pri' : ''}" id="next">${pos === Q.length - 1 ? '看結果' : '下一題 →'}</button></div>`;
+  $('#card').innerHTML = h;
+  const first = $('#card input.blank:not([disabled])'); if (first && !matchMedia('(pointer:coarse)').matches) first.focus();
+}
+function check() {
+  const e = Q[pos];
+  document.querySelectorAll('#card input.blank').forEach(i => e.vals[+i.dataset.bi] = i.value);
+  e.res = e.it.blanks.map(b => b.alts.includes(norm(e.vals[b.i] || '')));
+  record(e, e.res.every(Boolean)); render();
+}
+function go(d) {
+  const e = Q[pos]; const t = $('#draft'); if (t) e.draft = t.value;
+  document.querySelectorAll('#card input.blank:not([disabled])').forEach(i => { e.vals[+i.dataset.bi] = i.value; });
+  if (pos + d >= Q.length) return finish();
+  pos = Math.max(0, pos + d); render(); $('#quiz').scrollIntoView({block: 'start'});
+}
+function finish() {
+  const ans = Q.filter(x => x.state), ok = ans.filter(x => x.state === 'ok').length;
+  const bad = Q.filter(x => x.state === 'bad');
+  const skipped = Q.length - ans.length;
+  let h = `<div class="big">${ok}<span style="font-size:.4em;color:var(--mute)"> / ${Q.length}</span></div>
+    <p class="sub">答對 ${ok} 題・答錯 ${bad.length} 題${skipped ? `・未作答 ${skipped} 題` : ''}${ans.length ? `・正確率 ${Math.round(ok / ans.length * 100)}%` : ''}</p>
+    <div class="actions" style="margin-top:16px">${bad.length ? '<button class="btn pri" id="retryBad">重練本次錯題</button>' : ''}<button class="btn" id="again">同設定再練一次</button><button class="btn ghost" id="toSetup">回設定</button></div>`;
+  if (bad.length) h += '<h3 style="margin:24px 0 0;font-size:18px">本次錯題</h3><div class="list">' + bad.map(x => itemHTML(x.it)).join('') + '</div>';
+  $('#result').innerHTML = h;
+  $('#quiz').hidden = true; $('#result').hidden = false; scrollTo(0, 0);
+  $('#result').onclick = ev => {
+    const id = ev.target.id;
+    if (id === 'retryBad') start(bad.map(x => x.it));
+    if (id === 'again') start(Q.map(x => x.it).sort((a, b) => a.idx - b.idx));
+    if (id === 'toSetup') toSetup();
+  };
+}
+const itemHTML = it => `<div class="item"><span class="tag">${esc(it.cat)}</span><h3>${it.fillType ? fullQ(it) : esc(it.q)}</h3>${it.fillType ? '' : `<div class="ans">${answerHTML(it)}</div>`}${it.src ? `<div class="src">出處：${esc(it.src)}</div>` : ''}</div>`;
+function toSetup() { $('#quiz').hidden = true; $('#result').hidden = true; $('#browse').hidden = true; $('#setup').hidden = false; renderSetup(); scrollTo(0, 0); }
+function renderBrowse() {
+  const q = norm($('#search').value);
+  const list = items.filter(it => !q || norm(it.q + (it.a || '')).includes(q));
+  $('#blist').innerHTML = list.length ? list.map(itemHTML).join('') : '<p class="sub">找不到符合的題目。</p>';
+}
+
+// ---------- events ----------
+$('#segMode').onclick = ev => { const v = ev.target.dataset.v; if (v) { S.mode = v; save(); renderSetup(); } };
+$('#segOrder').onclick = ev => { const v = ev.target.dataset.v; if (v) { S.order = v; save(); renderSetup(); } };
+$('#segCats').onclick = ev => { const c = ev.target.dataset.c; if (!c) return; if (S.cats.has(c)) { if (S.cats.size > 1) S.cats.delete(c); } else S.cats.add(c); save(); renderSetup(); };
+$('#wrongOnly').onclick = () => { S.wrongOnly = !S.wrongOnly; renderSetup(); };
+$('#start').onclick = () => { const l = scope(); const n = pickN(l.length); start(n < l.length ? shuffle(l).slice(0, n) : l); };
+$('#segCount').onclick = ev => { const v = ev.target.dataset.v; if (v) { S.count = v; save(); renderSetup(); } };
+$('#resetWrong').onclick = ev => {
+  const b = ev.currentTarget;
+  if (b.dataset.sure) { wrong.clear(); seenIds.clear(); S.wrongOnly = false; save(); b.textContent = '清除錯題紀錄'; delete b.dataset.sure; renderSetup(); }
+  else { b.dataset.sure = 1; b.textContent = '再按一次確認清除'; setTimeout(() => { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = '清除錯題紀錄'; } }, 3000); }
+};
+$('#openBrowse').onclick = () => { $('#setup').hidden = true; $('#browse').hidden = false; renderBrowse(); };
+$('#closeBrowse').onclick = toSetup;
+$('#search').oninput = renderBrowse;
+$('#quit').onclick = finish;
+$('#card').onclick = ev => {
+  const t = ev.target.closest('button'); if (!t) return;
+  const e = Q[pos];
+  if (t.id === 'prev') go(-1);
+  else if (t.id === 'next') go(1);
+  else if (t.id === 'reveal') { const d = $('#draft'); if (d) e.draft = d.value; e.shown = true; render(); }
+  else if (t.dataset.self) { record(e, t.dataset.self === '1'); render(); }
+  else if (t.dataset.opt) { e.pick = +t.dataset.opt; record(e, norm(e.opts[e.pick]) === norm(e.b.d)); render(); }
+  else if (t.id === 'check') check();
+  else if (t.id === 'override') { e.over = true; e.res = e.res.map(() => true); record(e, true); render(); }
+};
+cardKey = (ev => {
+  if (ev.key === 'Enter' && ev.target.matches('input.blank')) {
+    ev.preventDefault();
+    const all = [...document.querySelectorAll('#card input.blank:not([disabled])')];
+    const i = all.indexOf(ev.target);
+    if (i < all.length - 1) all[i + 1].focus(); else check();
+  }
+});
+docKey = (ev => {
+  if ($('#quiz').hidden || ev.target.matches('input,textarea')) return;
+  const e = Q[pos];
+  if (e.mode === 'mc' && !e.state && /^[1-4a-d]$/i.test(ev.key)) {
+    const i = isNaN(ev.key) ? 'abcd'.indexOf(ev.key.toLowerCase()) : +ev.key - 1;
+    if (i < e.opts.length) { e.pick = i; record(e, norm(e.opts[i]) === norm(e.b.d)); render(); }
+  } else if (ev.key === 'ArrowRight' || (ev.key === 'Enter' && e.state)) go(1);
+  else if (ev.key === 'ArrowLeft') go(-1);
+  else if (ev.key === ' ' && e.mode === 'qa' && !e.shown) { ev.preventDefault(); e.shown = true; render(); }
+});
+toSetup();
+}
+pick(curBank);
+}
+</script>
+</body>
+</html>
