@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>116年班｜13日讀書進度與雙次模擬考系統</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      background-color: #F6F5F0;
+      color: #1E293B;
+    }
+    .mask-blur {
+      filter: blur(5px);
+      user-select: none;
+      transition: filter 0.16s ease;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 text-xs font-bold bg-red-700 text-white rounded">11/30 – 12/16 衝刺計畫</span>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">13 日讀書進度與雙次模擬考系統</h1>
+        </div>
+        <p class="text-xs text-slate-300 mt-0.5">平日精讀 · 假日休息 · 12/14 ＆ 12/16 雙次自我總複習考</p>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-right">
+          <div class="text-xs text-slate-300">進度達標</div>
+          <div class="text-sm font-bold text-emerald-400" id="headerDayProgress">0 / 13 天</div>
+        </div>
+        <div class="text-right hidden sm:block">
+          <div class="text-xs text-slate-300">題庫熟記</div>
+          <div class="text-sm font-bold text-amber-300" id="headerCardProgress">0 / 95 題</div>
+        </div>
+        <button id="btnResetModal" type="button" class="px-2.5 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition">重置</button>
+      </div>
+    </div>
+    <div class="w-full bg-slate-800 h-1.5">
+      <div id="headerProgressBar" class="bg-emerald-500 h-1.5 transition-all duration-300" style="width: 0%"></div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 space-y-5">
+    <!-- 13-Day Schedule Timeline Strip -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">📅 13 日讀書行事曆（點擊切換任何一天）</h2>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">週末 12/05–06、12/12–13 休息</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="btnNavToday" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-700 hover:bg-red-800 text-white transition">📍 跳到今日 (11/30)</button>
+          <button id="btnNavCheat" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">⚡ 考前速記總表</button>
+        </div>
+      </div>
+      <div id="timelineStrip" class="flex overflow-x-auto no-scrollbar gap-2 pb-1"></div>
+    </section>
+
+    <!-- Active Day Banner -->
+    <section id="dayBanner" class="bg-slate-900 text-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+      <div class="space-y-1 max-w-3xl">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="bannerDate" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-red-700 text-white">11/30 (一)</span>
+          <span id="bannerPhase" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-700 text-slate-200">第一輪打底</span>
+          <span id="bannerStatus" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300">進行中</span>
+        </div>
+        <h2 id="bannerTitle" class="text-lg sm:text-xl font-bold">後勤管理概論（上）</h2>
+        <p id="bannerDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnToggleDayDone" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition">
+          ✅ 標記今日進度完成
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW A: STUDY DAY (Flashcards + Outline + Day Cloze) -->
+    <section id="viewStudy" class="space-y-4">
+      <!-- Sub-tabs for the day -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 p-2.5">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" id="tabDayCards" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white transition">🗂️ 今日翻卡背誦</button>
+          <button type="button" id="tabDayOutline" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">📝 今日條列遮罩</button>
+          <button type="button" id="tabDayCloze" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">✏️ 今日過關填空</button>
+        </div>
+        <span id="dayStatsText" class="text-xs font-semibold text-slate-600 px-2">今日熟記：0 / 0</span>
+      </div>
+
+      <!-- Day Flashcard Panel -->
+      <div id="panelDayCards" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span id="dcSubj" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-900 text-white">科目</span>
+            <span id="dcCat" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">題型</span>
+            <span id="dcState" class="px-2.5 py-0.5 rounded-full text-xs font-semibold hidden">狀態</span>
+          </div>
+          <span id="dcCounter" class="text-xs sm:text-sm font-bold text-slate-500">1 / 1</span>
+        </div>
+
+        <h3 id="dcQuestion" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed">題目</h3>
+
+        <div id="dcAnswerBox" class="hidden pt-4 border-t border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-red-700 uppercase tracking-wider">重點答案</div>
+          <div id="dcAnswerBody" class="text-sm sm:text-base text-slate-800 space-y-2 leading-relaxed"></div>
+          <div id="dcSource" class="text-xs text-slate-400 pt-1"></div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="dcPrev" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 transition">⬅️ 上一題</button>
+            <button id="dcFlip" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">🔄 翻面 (Space)</button>
+            <button id="dcNext" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 transition">下一題 ➡️</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="dcReview" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 transition">🔁 需加強</button>
+            <button id="dcMaster" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">✅ 已熟記</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Day Outline Panel -->
+      <div id="panelDayOutline" class="hidden space-y-3">
+        <div class="flex justify-end gap-2">
+          <button id="btnDayMaskAll" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">🙈 全部遮罩</button>
+          <button id="btnDayRevealAll" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-800">👁️ 全部顯示</button>
+        </div>
+        <div id="dayOutlineList" class="space-y-3"></div>
+      </div>
+
+      <!-- Day Cloze Panel -->
+      <div id="panelDayCloze" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex gap-2">
+            <button id="dClozeMC" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white">四選一</button>
+            <button id="dClozeType" type="button" class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">盲打輸入</button>
+          </div>
+          <span id="dClozeCounter" class="text-xs sm:text-sm font-bold text-slate-600">1 / 1</span>
+        </div>
+        <h3 id="dClozeQ" class="text-lg font-bold text-slate-900 leading-relaxed">題目</h3>
+        <div id="dClozeOpts" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        <div id="dClozeTypeBox" class="hidden flex gap-2">
+          <input id="dClozeInput" type="text" placeholder="輸入答案..." class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-500" />
+          <button id="dClozeCheck" type="button" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-semibold">對答案</button>
+        </div>
+        <div id="dClozeFB" class="hidden rounded-xl p-3.5 text-sm font-medium"></div>
+        <div class="flex justify-between pt-2 border-t border-slate-100">
+          <button id="dClozePrev" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200">⬅️ 上一題</button>
+          <button id="dClozeNext" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-red-700 hover:bg-red-800 text-white">下一題 ➡️</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW B: MOCK EXAM (12/14 Exam 1 & 12/16 Exam 2) -->
+    <section id="viewExam" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 id="examHeaderTitle" class="text-lg font-bold text-slate-900">三科全範圍自我總複習模擬考</h3>
+            <p class="text-xs sm:text-sm text-slate-500">涵蓋：15 題高頻填空（四選一/盲打）＋ 6 題簡答抽考 ＋ 2 題申論大標默寫</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="text-right px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-[11px] text-slate-500">一考紀錄 (12/14)</div>
+              <div id="scoreExam1Badge" class="text-sm font-bold text-slate-800">尚未應考</div>
+            </div>
+            <div class="text-right px-3 py-1.5 bg-slate-50 rounded-xl border border-slate-200">
+              <div class="text-[11px] text-slate-500">二考紀錄 (12/16)</div>
+              <div id="scoreExam2Badge" class="text-sm font-bold text-slate-800">尚未應考</div>
+            </div>
+            <button id="btnGenerateExam" type="button" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-red-700 hover:bg-red-800 text-white transition">🔄 重新組卷出題</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="examPaper" class="space-y-4"></div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="text-sm font-bold text-slate-900">完成作答後點擊交卷計分</div>
+          <div class="text-xs text-slate-500">系統將自動統計三科得分率，並將答錯或自評「忘記」的題目收錄至 12/15 弱點專攻清單。</div>
+        </div>
+        <button id="btnSubmitExam" type="button" class="px-6 py-3 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow transition">📊 交卷並產生診斷報告</button>
+      </div>
+
+      <div id="examResultBox" class="hidden bg-slate-900 text-white rounded-2xl p-5 sm:p-6 space-y-3"></div>
+    </section>
+
+    <!-- VIEW C: WEAKNESS DAY (12/15) -->
+    <section id="viewWeakness" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-bold text-slate-900">🎯 12/15 弱點與錯題專攻清單</h3>
+            <p class="text-xs sm:text-sm text-slate-500">自動彙整標記為「🔁 需加強」的題卡，以及第一次模擬考（12/14）答錯／忘記的題目。</p>
+          </div>
+          <span id="weaknessCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800">共 0 題待搶修</span>
+        </div>
+      </div>
+      <div id="weaknessList" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW D: CHEAT SHEET MODAL/PANEL -->
+    <section id="viewCheat" class="hidden space-y-4">
+      <div class="flex items-center justify-between bg-white rounded-xl border border-slate-200 p-3">
+        <h3 class="text-base font-bold text-slate-900">⚡ 考前必背數字與易混對照總表</h3>
+        <button id="btnCloseCheat" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">返回今日進度</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+          <h4 class="font-bold text-sm text-red-700">後勤｜政府採購金額五級門檻</h4>
+          <table class="w-full text-xs border-collapse">
+            <thead><tr class="bg-slate-900 text-white"><th class="p-2 border">區分</th><th class="p-2 border">工程</th><th class="p-2 border">財物</th><th class="p-2 border">勞務</th></tr></thead>
+            <tbody>
+              <tr><td class="p-2 border font-semibold">小額</td><td colspan="3" class="p-2 border text-center">15 萬元以下</td></tr>
+              <tr><td class="p-2 border font-semibold">未達公告逾1/10</td><td colspan="3" class="p-2 border text-center">15萬(不含)～100萬(不含)</td></tr>
+              <tr><td class="p-2 border font-semibold">公告金額</td><td colspan="3" class="p-2 border text-center">150 萬元</td></tr>
+              <tr><td class="p-2 border font-semibold">查核金額</td><td class="p-2 border">5,000萬</td><td class="p-2 border">5,000萬</td><td class="p-2 border font-bold text-red-700">1,000萬</td></tr>
+              <tr><td class="p-2 border font-semibold">巨額採購</td><td class="p-2 border font-bold text-red-700">2億以上</td><td class="p-2 border font-bold text-red-700">1億以上</td><td class="p-2 border font-bold text-red-700">2,000萬以上</td></tr>
+            </tbody>
+          </table>
+          <p class="text-xs text-slate-600 pt-1">裝檢表：<strong>AF-158</strong>（額定存量）、<strong>CAFM 6014</strong>（紀錄表）｜戰時優先補給：<strong>第 1、3、5、9 類</strong></p>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+          <h4 class="font-bold text-sm text-red-700">空作｜防空射程（54/20/5 浬）與武器數據</h4>
+          <ul class="text-xs space-y-1.5 text-slate-700">
+            <li><strong>54 浬外：</strong>天弓二型、愛國者、艦載標準二型、在空機視距外飛彈</li>
+            <li><strong>54–20 浬：</strong>天弓一型、地面警戒機、在空機截擊</li>
+            <li><strong>20–5 浬：</strong>陸基中程飛彈、艦載標準一型、麻雀飛彈</li>
+            <li><strong>5 浬以內：</strong>各單位各式野戰防空飛彈及防空火砲</li>
+            <li><strong>天弓四型：</strong>5 馬赫、22.9 萬英呎(70公里)｜<strong>PAC-3 MSE：</strong>25~33.3 浬、16→12 枚</li>
+            <li><strong>NASAMS：</strong>AMRAAM-ER 逾 27.7 浬｜<strong>情監偵：</strong>可靠性甲～戊 / 正確性一～五</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reset Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="text-lg font-bold text-slate-900">重置所有進度與模擬考紀錄？</h3>
+      <p class="text-sm text-slate-600">將會清除每日完成狀態、題庫熟記標記及兩次模擬考成績。</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelReset" type="button" class="px-4 py-2 text-sm bg-slate-100 rounded-xl">取消</button>
+        <button id="btnConfirmReset" type="button" class="px-4 py-2 text-sm font-bold bg-red-700 text-white rounded-xl">確定重置</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APP_DATA = {"cards": [{"id": "空軍作戰概論_1", "subject": "空軍作戰概論", "category": "填空題", "title": "一、問：空軍基本特性計有高高度、遠航程及（　　）三項。", "answer": ["答：大速度"], "source": "第一單元：空軍作戰概述", "hint": ""}, {"id": "空軍作戰概論_2", "subject": "空軍作戰概論", "category": "填空題", "title": "二、問：C5ISR系統指管通資網情監偵，其英文全名為Command, Control, Communications, Computers,（　　）, Intelligence, Surveillance and Reconnaissance。", "answer": ["答：Cyber"], "source": "第二單元：空軍概況", "hint": ""}, {"id": "空軍作戰概論_3", "subject": "空軍作戰概論", "category": "填空題", "title": "三、問：空軍作戰基本型態，基於軍種特性與組織體系，由專設指揮機構以統一指揮、集中管制各部隊作戰，故以（　　）為空軍作戰指揮基本型態。", "answer": ["答：作戰管制"], "source": "第二單元：空軍概況", "hint": ""}, {"id": "空軍作戰概論_4", "subject": "空軍作戰概論", "category": "填空題", "title": "四、問：我國新採購之F-16V (Block 70) 多用途戰鬥機，配備諾格公司研製之（　　）主動電子掃描陣列（AESA）雷達，具備先進多目標追蹤與射控能力。", "answer": ["答：AN/APG-83 SABR"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_5", "subject": "空軍作戰概論", "category": "填空題", "title": "五、問：愛國者三型增程型（PAC-3 MSE）飛彈採用雙脈衝固態火箭發動機，其終端攔截目標方式採（　　）動能殺傷技術。", "answer": ["答：碰撞殺傷（或hit-to-kill）"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_6", "subject": "空軍作戰概論", "category": "填空題", "title": "六、問：中科院「強弓專案」研製之國造天弓四型（強弓一型）防空飛彈系統，設計最大攔截高度可達（　　）英呎（約70公里），定位比擬高空層飛彈防禦。", "answer": ["答：229,000（或22.9萬）"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_7", "subject": "空軍作戰概論", "category": "填空題", "title": "七、問：我國籌購之NASAMS國家先進地對空飛彈系統，地面防空配賦主要延伸型攔截飛彈型號為（　　），有效攔截距離逾27.7浬。", "answer": ["答：AMRAAM-ER"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_8", "subject": "空軍作戰概論", "category": "填空題", "title": "八、問：擊殺鏈（Kill Chain）為指揮官於聯合目標處理程序第五步驟執行之程序，其六大循環步驟英文簡稱為（　　）。", "answer": ["答：F2T2EA"], "source": "第四單元：空軍無人機作戰運用", "hint": ""}, {"id": "空軍作戰概論_9", "subject": "空軍作戰概論", "category": "填空題", "title": "九、問：空軍中隊（連級）以上基（陣）地自衛戰鬥編組，應區分為指揮組、守備隊、機動隊、（　　）及預備隊等五個任務隊。", "answer": ["答：防護隊"], "source": "第三單元：基（陣）地防衛作戰", "hint": ""}, {"id": "空軍作戰概論_10", "subject": "空軍作戰概論", "category": "填空題", "title": "十、問：空軍電子戰係運用電磁與指向性能量，現代戰場已全面進入「（　　）」時代，電磁頻譜成為與陸、海、空、天、網並列之獨立作戰域。", "answer": ["答：電磁頻譜作戰（或EMSO）"], "source": "第三單元：電子戰", "hint": ""}, {"id": "空軍作戰概論_11", "subject": "空軍作戰概論", "category": "填空題", "title": "十一、問：聯合防空作戰範圍包括積極防空與（　　）兩種，後者乃運用疏散、掩蔽、偽裝及防護等各項措施，以減低敵空中襲擊效果。", "answer": ["答：消極防空"], "source": "第三單元：空軍作戰類型介紹", "hint": ""}, {"id": "空軍作戰概論_12", "subject": "空軍作戰概論", "category": "填空題", "title": "十二、問：空軍反制作戰目標物重心選擇，首在敵作戰指揮中心、機場跑滑道、（　　）、油彈庫、空軍飛機及重要修護補給中心等。", "answer": ["答：防空飛彈陣地"], "source": "第三單元：空軍作戰類型介紹", "hint": ""}, {"id": "空軍作戰概論_13", "subject": "空軍作戰概論", "category": "填空題", "title": "十三、問：密接支援作戰之空援申請，陸軍由營級（含）以上單位提出，海軍以（　　）為最低申請單位，按JAOC程序作業核轉處理。", "answer": ["答：單艦"], "source": "第三單元：密接支援作戰", "hint": ""}, {"id": "空軍作戰概論_14", "subject": "空軍作戰概論", "category": "填空題", "title": "十四、問：「臺灣之盾」（T-Dome）以美製（　　）整合戰鬥指揮系統作為串接感測與射手節點之神經中樞骨幹，提升跨平臺協同攔截效能。", "answer": ["答：IBCS（或Integrated Battle Command System）"], "source": "第六單元：課程總結（臺灣之盾概述）", "hint": ""}, {"id": "空軍作戰概論_15", "subject": "空軍作戰概論", "category": "填空題", "title": "十五、問：國軍「作戰階段」區分為常態應處、備戰部署、聯合反登陸、濱海暨灘岸戰鬥、縱深防禦與（　　）。", "answer": ["答：持久作戰"], "source": "第一單元：空軍作戰概述", "hint": ""}, {"id": "空軍作戰概論_16", "subject": "空軍作戰概論", "category": "填空題", "title": "十六、問：我國向美採購之MQ-9B無人機，其採購型號為（　　）構型，具備海洋長航程監偵及反潛任務酬載能力。", "answer": ["答：SeaGuardian（或海衛士）"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_17", "subject": "空軍作戰概論", "category": "填空題", "title": "十七、問：無人機於防空作戰中運用偽電子輻射信號使敵誤判，誘使敵艦船團消耗防空飛彈之作戰類型稱為（　　）。", "answer": ["答：防空誘標"], "source": "第四單元：空軍無人機作戰運用", "hint": ""}, {"id": "空軍作戰概論_18", "subject": "空軍作戰概論", "category": "填空題", "title": "十八、問：空軍後勤支援設（施）備與所需補給品，依作戰構想採縱深配置與（　　），增加支援彈性，確保持續支援能力與韌性。", "answer": ["答：分區混儲"], "source": "第二單元：空軍情報、後勤及資電作戰", "hint": ""}, {"id": "空軍作戰概論_19", "subject": "空軍作戰概論", "category": "填空題", "title": "十九、問：空軍指管戰管電子系統中，早期預警雷達具備（　　）、汽燃式目標及水面目標等偵蒐能力，提升防空作戰整體效益。", "answer": ["答：戰術彈道飛彈"], "source": "第二單元：空軍指管電子系統", "hint": ""}, {"id": "空軍作戰概論_20", "subject": "空軍作戰概論", "category": "填空題", "title": "二十、問：戰時基（陣）地反突擊作戰應秉持速戰速決原則，務使突擊之敵不能如期擴張、不能如期破壞目標、不能如期佔領要地及（　　）。", "answer": ["答：不能如期建立支撐點"], "source": "第三單元：基（陣）地防衛作戰", "hint": ""}, {"id": "空軍作戰概論_21", "subject": "空軍作戰概論", "category": "填空題", "title": "二十一、問：獨立陣地自衛戰鬥作戰概念，本「（　　）」精神，藉綿密陣地編組及精實戰備整備，確保陣地安全。", "answer": ["答：獨立作戰，固守待援，主動反制，相機策應"], "source": "第三單元：獨立陣地自衛戰鬥", "hint": ""}, {"id": "空軍作戰概論_22", "subject": "空軍作戰概論", "category": "填空題", "title": "二十二、問：聯合空降作戰特遣部隊指揮官派遣規定，聯合空降特遣部隊指揮官通常由（　　）軍官派任，空降部隊指揮官由陸軍派任。", "answer": ["答：空軍"], "source": "第二單元：聯合空降作戰", "hint": ""}, {"id": "空軍作戰概論_23", "subject": "空軍作戰概論", "category": "填空題", "title": "二十三、問：AIM-9X Block II短程空對空飛彈，其導引方式採用128×128元件（　　）尋標器，具備優異之高離軸發射與抗干擾能力。", "answer": ["答：焦平面陣列成像（或紅外線影像導引）"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_24", "subject": "空軍作戰概論", "category": "填空題", "title": "二十四、問：現階段空軍戰力整建依「防衛固守，重層嚇阻」戰略，聚焦於早期預警、防敵奇襲與（　　）三大面向。", "answer": ["答：遠距接戰"], "source": "第六單元：課程總結", "hint": ""}, {"id": "空軍作戰概論_25", "subject": "空軍作戰概論", "category": "簡答題", "title": "一、問：請簡述空軍的基本特性為何？", "answer": ["(一)高高度：武器升限已大幅提高，能在高空發揮無比威力。", "(二)遠航程：可經由空中到達任何地區，不受地障阻隔。", "(三)大速度：航具以數倍音速飛行，壓縮時空因素，改變戰爭型態。"], "source": "第一單元：空軍作戰概述", "hint": ""}, {"id": "空軍作戰概論_26", "subject": "空軍作戰概論", "category": "簡答題", "title": "二、問：空軍作戰指揮部平時與戰時任務為何？", "answer": ["(一)平時任務：負責防空識別區及周邊空域內空中航情監偵、識別、攔截、管制與戰備任務訓練。", "(二)戰時任務：依聯合作戰指揮中心之令，指揮管制飛行與防空部隊遂行聯合制空作戰任務。"], "source": "第二單元：空軍概況", "hint": ""}, {"id": "空軍作戰概論_27", "subject": "空軍作戰概論", "category": "簡答題", "title": "三、問：請簡述空軍作戰之四項核心作戰能力為何？", "answer": ["(一)機動力：具優越穿越與遠程攻擊能力，戰力可於所望時空迅速集中、展開或轉移。", "(二)打擊力：能攜帶威力強大及遠距精準打擊武器，對敵目標具摧毀或殺傷能力。", "(三)立即反應能力：具擔任多項任務能力，能針對突發狀況立即採取因應與作戰行動。", "(四)彈性運用：能同時擔任空對空、空對面多重任務，迅速改變作戰任務。"], "source": "第一單元：空軍作戰概述", "hint": ""}, {"id": "空軍作戰概論_28", "subject": "空軍作戰概論", "category": "簡答題", "title": "四、問：請簡述空軍作戰之四項主要作戰限制為何？", "answer": ["(一)空軍兵（火）力發揚受戰略構想（攻、守勢）限制。", "(二)空軍基地目標顯著，無法移轉，易遭攻擊。", "(三)空軍作戰取決於敵我指管、資訊傳遞、資電攻擊及防護能力。", "(四)空軍戰力整建受科技、人力、物力、財力限制。"], "source": "第一單元：空軍作戰概述", "hint": ""}, {"id": "空軍作戰概論_29", "subject": "空軍作戰概論", "category": "簡答題", "title": "五、問：請簡述「聯合空中作戰指揮中心（JAOC）」五大任務中心編組為何？", "answer": ["(一)人事中心：以人行處為主體編成。", "(二)情報中心：以情報處（司令部軍情處）為主體編成。", "(三)作戰中心：以作戰處（戰訓處、教準部教訓處及防空部作訓處）為主體編成。", "(四)後勤中心：以後勤處為主體編成。", "(五)指管系統中心：以通資處為主體編成。", "（另涵蓋政治作戰中心協力作戰運作）。"], "source": "第二單元：空軍概況", "hint": ""}, {"id": "空軍作戰概論_30", "subject": "空軍作戰概論", "category": "簡答題", "title": "六、問：何謂「不對稱作戰」？", "answer": ["不對稱作戰是攻擊或利用敵人之弱點及擾亂敵人作戰重心，而非攻擊敵人強點的一種作戰方式；以創新思維善用臺灣海峽天塹與地理縱深，以小博大、避其鋒芒、擊其弱點。"], "source": "第一單元：空軍作戰概述", "hint": ""}, {"id": "空軍作戰概論_31", "subject": "空軍作戰概論", "category": "簡答題", "title": "七、問：請列舉空軍13大作戰類型。", "answer": ["聯合防空作戰、反制作戰、掃蕩作戰、掩護作戰、戰術偵察作戰、偵巡作戰、密接支援作戰、阻絕作戰、反潛作戰、運兵作戰、電子戰、基（陣）地防衛作戰、搜救任務等13種作戰類型。"], "source": "第三單元：空軍作戰類型介紹", "hint": ""}, {"id": "空軍作戰概論_32", "subject": "空軍作戰概論", "category": "簡答題", "title": "八、問：空軍「反制作戰」指導為何？目標物重心選擇為何？", "answer": ["(一)指導：以所要兵力聯合友軍適時實施反制作戰，摧毀或癱瘓敵空軍及其作戰體系與持續戰力，爭取並保持全面或局部空優，確保我三軍安全與行動自由。", "(二)目標物重心選擇：敵作戰指揮中心、機場跑滑道、防空飛彈陣地、油彈庫、空軍飛機及重要修護補給中心等。"], "source": "第三單元：空軍作戰類型介紹", "hint": ""}, {"id": "空軍作戰概論_33", "subject": "空軍作戰概論", "category": "簡答題", "title": "九、問：空軍「密接支援作戰」目的為何？目標物重心選擇為何？", "answer": ["(一)目的：配合友軍作戰構想及臨機狀況，密切協調以所要兵力密接支援友軍，使空中與地（海）面火力適切配合，摧毀對友軍危害最大之目標。", "(二)目標重心選擇：集結或機動中之部隊、作戰海域內敵作戰與運輸艦艇、敵飛彈與砲兵陣地、敵指揮所與防禦設施等。"], "source": "第三單元：密接支援作戰", "hint": ""}, {"id": "空軍作戰概論_34", "subject": "空軍作戰概論", "category": "簡答題", "title": "十、問：空軍基地幅員廣闊，其基（陣）地防衛作戰之四項特性與限制為何？", "answer": ["(一)幅員廣闊目標顯著：基地佔地廣，跑道與機庫顯著，日夜均易識別且敵易滲入。", "(二)設施固定且暴露於地面：跑滑道、停機坪、油彈庫等均暴露地面，偽裝隱蔽困難。", "(三)交通便利、敵進出容易：聯外交通便利，有利敵運用輸具機動接近或脫離。", "(四)地形平坦易於空降：跑道周邊地形平坦開闊，易成為敵軍優良空降場。"], "source": "第三單元：基（陣）地防衛作戰", "hint": ""}, {"id": "空軍作戰概論_35", "subject": "空軍作戰概論", "category": "簡答題", "title": "十一、問：擊殺鏈（F2T2EA）六步驟之英文代號與具體內涵為何？", "answer": ["(一)Find（目標獲得）：偵蒐目標。", "(二)Fix（目標研判）：目標識別及標定。", "(三)Track（目標追蹤）：持續追蹤目標運動。", "(四)Target（目標分析）：鎖定目標並運用系統分析決策接戰武器。", "(五)Engage（目標接戰）：下達接戰命令。", "(六)Assess（效果評估）：攻擊後戰（效）果評估。"], "source": "第四單元：空軍無人機作戰運用", "hint": ""}, {"id": "空軍作戰概論_36", "subject": "空軍作戰概論", "category": "簡答題", "title": "十二、問：聯合目標處理程序（Joint Targeting Cycle）六大步驟為何？", "answer": ["第一步：指揮官企圖目標處理指導。", "第二步：建立目標與優先順序。", "第三步：接戰能力分析。", "第四步：指揮官決心與兵火力分配。", "第五步：計畫與執行（進入擊殺鏈流程）。", "第六步：效果評估。"], "source": "第四單元：空軍無人機作戰運用", "hint": ""}, {"id": "空軍作戰概論_37", "subject": "空軍作戰概論", "category": "簡答題", "title": "十三、問：空軍參與軍種聯合作戰中，支援陸軍之「能力」與「限制」為何？", "answer": ["(一)能力：可提供陸軍空中偵察、阻絕、密接支援、掩護、空降、空運與空投等支援。", "(二)限制：易受敵空中與防空砲火威脅，且受機場設施、戰管能力、航程、武器系統及目標區地形狀況限制，對天候影響尤為敏感。"], "source": "第二單元：軍種聯合作戰", "hint": ""}, {"id": "空軍作戰概論_38", "subject": "空軍作戰概論", "category": "簡答題", "title": "十四、問：空軍參與軍種聯合作戰中，支援海軍之「能力」與「限制」為何？", "answer": ["(一)能力：可提供海軍空中偵察、阻絕、密接支援、掩護海上防衛、兩棲突擊與海上運輸等支援。", "(二)限制：受港口設施、基地距離、海上補給能量、武器系統及目標區地形狀況限制，且對海上天候變化尤為敏感。"], "source": "第二單元：軍種聯合作戰", "hint": ""}, {"id": "空軍作戰概論_39", "subject": "空軍作戰概論", "category": "簡答題", "title": "十五、問：獨立陣地自衛戰鬥中，「制敵於機先」對突發狀況處置之要求為何？", "answer": ["對各種突發狀況處置，須具有「警覺」、「膽識」、「定力」與絕對「信心」，並應以「機智」、「勇敢」、「迅捷」、「斷然果敢」之行動，使事事均能制敵機先，於短期內獲得弭患效果。"], "source": "第三單元：獨立陣地自衛戰鬥", "hint": ""}, {"id": "空軍作戰概論_40", "subject": "空軍作戰概論", "category": "簡答題", "title": "十六、問：戰時空軍基（陣）地反突擊作戰之「四不原則」為何？", "answer": ["反突擊作戰秉持速戰速決原則，務使突擊之敵：", "(一)「不能如期擴張」", "(二)「不能如期破壞目標」", "(三)「不能如期佔領要地」", "(四)「不能如期建立支撐點」"], "source": "第三單元：基（陣）地防衛作戰", "hint": ""}, {"id": "空軍作戰概論_41", "subject": "空軍作戰概論", "category": "簡答題", "title": "十七、問：空軍新式武器中，NASAMS先進地對空飛彈系統在臺海防衛作戰中預期扮演之角色為何？", "answer": ["(一)補強中程防空火網密度，特別針對無人機、巡弋飛彈及中低空戰機提供有效攔截，填補愛國者與天弓高層防空之火力空隙。", "(二)具高度模組化與機動部署彈性，部署於雙北政軍中樞周邊，強化首都圈空防韌性與存活率。", "(三)彈藥與F-16機隊通用（AIM-120/AIM-9X），簡化後勤維保。"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_42", "subject": "空軍作戰概論", "category": "簡答題", "title": "十八、問：愛國者PAC-3 MSE型飛彈相較於標準PAC-3飛彈，主要性能提升與操作限制各為何？", "answer": ["(一)提升：配備大型雙脈衝固態火箭發動機與加大尾翼，射程提升至25~33.3浬，擴大高空防禦及反彈道飛彈之攔截縱深與效能。", "(二)限制：彈體較大使單具發射架裝載數由16枚降至12枚；造價昂貴需與中低層防空搭配；新舊彈種混合編裝之後勤整補整合需時磨合。"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_43", "subject": "空軍作戰概論", "category": "簡答題", "title": "十九、問：國造天弓四型（強弓一型）防空飛彈系統之研發特點與預期戰略定位為何？", "answer": ["(一)研發特點：採雙節固態火箭推進，最大速度逾5馬赫，攔截高度達22.9萬呎（約70公里），配備新一代主動相列（AESA）強弓雷達，具反彈道飛彈能量。", "(二)戰略定位：定位近似戰區高空防禦飛彈，擔任「臺灣之盾」最外層前置感測與高空攔截主力，與愛國者及天弓三型實施協同接戰。"], "source": "第三單元：空軍新式武器介紹", "hint": ""}, {"id": "空軍作戰概論_44", "subject": "空軍作戰概論", "category": "簡答題", "title": "二十、問：空軍運兵作戰之六種主要作戰方式為何？", "answer": ["(一)空降：運送空降部隊及其裝備至目標區行空降作戰。", "(二)空運著陸：運送戰鬥部隊及其裝備著陸於目標區。", "(三)空投：載運物資、武器等至預定區實施空投卸載。", "(四)空中運補：載運補給品著陸實施補給與再補給。", "(五)空中後送：將傷患、戰俘、裝備運送至後方。", "(六)特種任務：攜帶特種裝備實施心戰、生化戰、電戰或謀略戰。"], "source": "第三單元：運兵作戰", "hint": ""}, {"id": "空軍作戰概論_45", "subject": "空軍作戰概論", "category": "簡答題", "title": "二十一、問：聯合防空作戰各型防空兵（火）力之射程運用原則區分為何？", "answer": ["(一)54浬外：由天弓二型、愛國者、艦載標準二型飛彈及在空機視距外飛彈截擊。", "(二)54至20浬：運用天弓一型飛彈、地面警戒機及在空機截擊。", "(三)20至5浬：由陸基中程飛彈、艦載標準一型及麻雀飛彈截擊。", "(四)5浬以內：由各單位各式野戰防空飛彈及防空火砲截擊。"], "source": "第三單元：聯合防空作戰", "hint": ""}, {"id": "空軍作戰概論_46", "subject": "空軍作戰概論", "category": "簡答題", "title": "二十二、問：空軍司令部平時與戰時任務職掌為何？", "answer": ["(一)平時任務：為空軍全般軍政及軍備決策機構，依建軍構想負責制定政策及兵力整建目標，規劃戰力整備，支援空軍作戰。", "(二)戰時任務：依任務特性與分工職掌，採現員調配以支持作戰任務達成，並擔任北部備用聯合空中作戰指揮中心（JAOC）備援接替任務。"], "source": "第二單元：空軍概況", "hint": ""}, {"id": "空軍作戰概論_47", "subject": "空軍作戰概論", "category": "簡答題", "title": "二十三、問：同盟作戰與聯盟作戰之定義區別為何？", "answer": ["(一)同盟：兩個（含）以上國家基於長期固定之共同戰略威脅或利益，締結軍事協防組織與條約，簽約國在遭共同威脅時依約遂行之聯合軍事作戰。", "(二)聯盟：兩個（含）以上國家基於特定突發事態或特定目的，所形成之暫時性共同軍事行動關係。"], "source": "第二單元：多國作戰", "hint": ""}, {"id": "空軍作戰概論_48", "subject": "空軍作戰概論", "category": "簡答題", "title": "二十四、問：大型無人機在空軍作戰運用上面臨的五項主要特性與限制為何？", "answer": ["(一)雷達與紅外線探測：體積大、靈活度不足，易遭敵防空系統偵獲。", "(二)操作複雜：地面控制站配置複雜且需長時間專業訓練，維保成本高。", "(三)電子干擾脆弱性：易遭敵電磁脈衝或電子干擾癱瘓GNSS衛星導航與導控鏈路。", "(四)預算成本高：研發製造與全壽期維護成本高昂。", "(五)空域管制複雜：需劃設專屬空域與航道，增加航管與戰管複雜度。"], "source": "第四單元：空軍無人機作戰運用", "hint": ""}, {"id": "空軍作戰概論_49", "subject": "空軍作戰概論", "category": "申論題", "title": "一、問：探究共軍「正義使命2025」軍演的戰略與戰術意涵。", "answer": ["一、戰略意涵：", "(一)戰略威懾與警告：演習非僅劍指臺灣，更重點威懾外部干涉勢力（美日同盟），對日本首相「存亡危機事態」論述及美國對臺大規模軍售傳遞強烈戰略反制訊息。", "(二)武力犯臺三階段戰略驗證：演練「切斷外部援助、澈底孤立臺灣、消滅被孤立之抵抗力量」，展示快速封鎖與迫降對手之新戰略模式。", "(三)主權管轄之法律戰延伸：海警巡護艦以「環臺執法」名義進入烏坵、馬祖水域，演練海上登船搜查扣押（VBSS），意圖實質延伸北京對臺海之法律管轄事實。", "二、戰術意涵：", "(一)跨晝夜高強度壓迫：長達44小時跨晝夜演訓，大批機群迫近中線，採取不預告演習截止之神經戰模式，極限消耗國軍應變兵力與警戒能量。", "(二)遠程火箭戰力驗證：於基隆東北與臺南西方實彈射擊27枚遠程火箭，落點逼近領海，展示200公里跨海精準打擊與低成本飽和壓迫能力，對我高單價防空飛彈形成不對稱成本消耗壓力。", "(三)東部空中機動作戰演練：出動075型兩棲攻擊艦打擊群於東部外海演訓，模擬直升機立體垂直投送特戰部隊，威脅我花蓮、臺東戰力保存洞庫與基地節點。", "(四)外線立體懾阻（A2/AD）：於南北兩端空域部署轟-6與電戰機群，模擬抗擊外軍干預艦隊，落實區域拒止作戰構想。"], "source": "專文討論一：正義使命的真正使命？探究共軍「正義使命2025」軍演的戰略與戰術意涵", "hint": ""}, {"id": "空軍作戰概論_50", "subject": "空軍作戰概論", "category": "申論題", "title": "二、問：評析「臺灣之盾」（T-Dome）之建構架構、運作原理與限制性。", "answer": ["一、核心定義與架構：", "「臺灣之盾」並非單一全新武器，而是「體系整合工程」，以自動化C5ISR架構串接「感測器（Sensors）」與「射手（Shooters）」，整合陸基愛國者、天弓系列、強弓四型、NASAMS及艦載標準飛彈，形成「多感測對多射手」之網狀化防空擊殺網（Kill Web）。", "二、運作原理：", "(一)指管神經骨幹：以自動化C5ISR及籌獲美製IBCS（整合戰鬥指揮系統）為核心，建立即時「共同作戰圖像（COP）」。", "(二)跨系統網狀接戰：突破傳統單一雷達導控單一飛彈限制，實現「A系統偵測、B系統接戰（A射B導）」，依威脅特性選派最適武器。", "(三)多層防禦與威脅分流：自外層強弓高空攔截（70公里）、愛國者/天弓中高空，至NASAMS中低空及刺針野戰防空，實施分層分流防禦。", "三、現階段限制性與挑戰：", "(一)政策範疇定義尚待釐清：屬全島性防禦或核心政軍關鍵基礎設施防護，藍圖規劃仍須精確界定。", "(二)系統集合工程（SoSE）能量不足：國防產業長期缺乏跨平臺大型系統軟硬體整合能量，介面整合難度極高。", "(三)成本交換比嚴重失衡：以高單價飛彈攔截低成本遠程火箭或無人機蜂群面臨財政與庫存消耗挑戰，反無人機硬殺手段（機砲、雷射）建置相對落後。"], "source": "第六單元：課程總結（臺灣「T-Dome」概述）", "hint": ""}, {"id": "空軍作戰概論_51", "subject": "空軍作戰概論", "category": "申論題", "title": "三、問：從「灰色地帶衝突」與「成本強加理論」評析中共無人機戰略化對臺灣防空體系之挑戰與轉型策略。", "answer": ["一、理論框架與中共無人機行動本質：", "(一)灰色地帶衝突（馬扎爾理論）：中共將無人機活動「常態化、制度化」，透過低於戰爭門檻之侵擾，製造防禦方「回應過度恐升高衝突、回應不足則默許侵蝕現狀」之決策困境。", "(二)成本強加理論（卡倫博恩模型）：共軍無需發動決戰，僅需以低成本、長滯空無人機（TB-001、BZK-005）頻繁擾臺，迫使國軍反覆啟動高成本雷達、戰機升空與指管流程，形成長期「制度性消耗」。", "二、對臺灣防空之具體挑戰：", "(一)雷達幾何視距與時窗壓縮：中央山脈地形遮蔽與地球曲率限制低空偵獲距離，疊加垂直集中式多層授權程序（C2耗時4.5~6分鐘），使前線反應時窗急遽收縮至接近零。", "(二)空情圖像碎片化：軍、警、海巡與民航各自獨立，缺乏跨機關即時感測融合平臺。", "三、臺灣防空體系轉型策略：", "(一)交戰規則（ROE）適度調整：在特定防區下放前線指揮官實施「軟殺電磁干擾」權限，並建立干擾落區（Fallout Zone）預判以管控附帶損害風險。", "(二)建立跨軍種感測器融合平臺：推動軍民雷達與無人載具資訊即時共享，運用AI輔助威脅識別分類。", "(三)落實任務導向指揮（去中心化指管）：借鑑烏克蘭戰時分散授權經驗，賦予基層部隊接戰彈性，提升體系韌性。"], "source": "專文討論四：中共無人機戰略化與臺灣防空轉型分析", "hint": ""}, {"id": "空軍作戰概論_52", "subject": "空軍作戰概論", "category": "申論題", "title": "四、問：評析中共人工智慧（AI）軍事技術創新在關鍵領域之應用、衍生問題與挑戰。", "answer": ["一、AI在共軍關鍵軍事領域之應用：", "(一)指揮決策與兵棋推演：運用AI演算法快速處理多維戰場大數據，自動生成作戰方案與最佳化接戰決策建議。", "(二)自主無人作戰與群體協同：實現無人機群、地面無人戰車及水面無人艇（USV/ROV）之自主編隊、協同偵蒐、目標分配與飽和蜂群攻擊。", "(三)智慧化武器系統：防空反導系統具備自主目標威脅評估與攔截軌道優化，提升精準打擊度與突防效能。", "二、衍生問題與面臨之挑戰：", "(一)跨平臺數據融合瓶頸：陸海空天各感測節點數據格式、通訊協議未完全統一，跨領域資訊實時融合存在技術障礙。", "(二)極端戰場環境適應性限制：在強電磁干擾、通訊遮斷、惡劣天候及複雜城鎮/山區地形下，AI演算法易產生特徵識別錯誤、導航偏差或敵我辨識混淆。", "(三)演算法「黑箱」與軍事倫理法律爭議：自動決策缺乏邏輯可解釋性，錯誤發生時難以究責（如友軍誤擊），且自主致死武器（LAWS）面臨國際人道法規與戰爭法之高度質疑。", "(四)外部技術封鎖制約：美歐對關鍵晶片、高端運算與先進製程實施出口管制，制約共軍AI高階軍事算力之持續發展。"], "source": "專文討論三：中共軍事技術創新研究：人工智能應用衍生問題與挑戰分析", "hint": ""}, {"id": "空軍作戰概論_53", "subject": "空軍作戰概論", "category": "申論題", "title": "五、問：運用歷史制度主義分析中共從「一國兩制」到「臺灣方案」之論述演變與制度意涵。", "answer": ["一、歷史制度主義分析架構：", "將「一國兩制」視為具自主性之制度變項，其形成後展現「路徑依賴（Path Dependence）」與自我強化機制，對歷任中共領導人政策形成結構性制約；其制度變遷主要透過「疊加（Layering）」、「轉換（Conversion）」與「漂移（Drift）」等增量變遷模式展開。", "二、論述演變脈絡：", "(一)早期彈性與路徑鎖定：自「葉九條」、「鄧六條」確立「和平統一、一國兩制」底線框架，曾有保留軍隊與司法獨立等相對寬鬆設想，但「一中」底線已鎖定政策路徑。", "(二)「臺灣方案」之提出（疊加與轉換）：習近平於2019年提出探索「兩制臺灣方案」，工作重點由「爭取統一」轉向「推進並落實統一後治理」；在原制度框架疊加「新時代黨解決臺灣問題總體方略」與「愛國者治臺」原則。", "(三)香港經驗促使制度漂移：香港反送中後，中共重申「一國」絕對高於「兩制」，安全控管邏輯凌駕自治彈性，使臺灣方案實質朝「全面管治」與行政隸屬收緊。", "三、制度意涵與臺灣啟示：", "中共涉臺論述演進呈現「寬鬆度持續收緊、僵化度提高」之趨勢。「一國兩制臺灣方案」之本質仍為「一國一府兩制」，其終極目標為消滅中華民國主權；臺灣主流民意之否定乃是基於制度存續與守護民主自由體制之理性選擇。"], "source": "專文討論二：從「一國兩制」到「臺灣方案」：論述演變的制度分析", "hint": ""}, {"id": "空軍作戰概論_54", "subject": "空軍作戰概論", "category": "申論題", "title": "六、問：結合不對稱作戰思維與多軍兵種聯合擊殺網，申論空軍未來空防韌性建構與戰力整建方向。", "answer": ["一、戰略背景與不對稱思維核心：", "面對共軍殲-20匿蹤戰機、遠程火箭及無人機多維侵擾，空軍秉持「防衛固守，重層嚇阻」戰略，貫徹「避其鋒、擊其弱」的不對稱思維，善用臺海海峽天塹與地理縱深，將作戰重點由傳統有人機對決轉向體系化生存與全域擊殺網建構。", "二、戰力整建雙軌策略：", "(一)國防自主：持續量產天弓三型並推動天弓四型（強弓一型）高空反飛彈系統部署；量產勇鷹高教機與推動下一代主力戰機（ADF）關鍵技術研發；部署劍翔反輻射無人機、雄昇及萬劍彈，厚植源頭打擊與遠距反制作戰能量。", "(二)對美採購與升級：引進F-16V (Block 70)戰機，配備AESA雷達與遠距遙攻精準彈藥（AIM-120D、AGM-84H/L）；引進愛國者PAC-3 MSE飛彈與NASAMS中近程防空系統，籌獲MQ-9B高空長程無人機，延伸戰略監偵預警縱深。", "三、空防韌性與聯合擊殺網建構方向：", "(一)智慧型去中心化指管：運用AI科技輔助C5ISR決策，引進IBCS開放式架構，打破軍種壁壘，實現「多感測對多射手（A射B導）」之彈性擊殺網，縮短偵測至打擊之反應時間。", "(二)分層防空與低成本反制作戰：建構「臺灣之盾」多層防護火網，結合機砲、雷射等硬殺裝備與定向電子干擾軟殺手段，有效分流並抵禦低成本無人機蜂群與飽和攻擊。", "(三)戰力防護與基地保存韌性：落實機動戰管雷達轉移、地下化坑道洞庫防護、精準測地與化生放核搶修損管能量，確保遭受首波打擊後仍能維持持久戰力。"], "source": "第六單元：課程總結（空軍未來願景與戰略期許）", "hint": ""}, {"id": "後勤管理概論_55", "subject": "後勤管理概論", "category": "核心概念", "title": "整體後勤支援（ILS）三大面向為何？", "answer": ["1. 後勤工程", "2. 後勤支援", "3. 整體後勤支援管理（ILSP）"], "source": "後勤管理概論 P.1", "hint": ""}, {"id": "後勤管理概論_56", "subject": "後勤管理概論", "category": "核心概念", "title": "主官裝備檢查所需資料（2 張表）為何？", "answer": ["1. 各單位裝備額定存量表（AF-158 表）", "2. 主官裝備檢查紀錄表（CAFM 6014 表）"], "source": "後勤管理概論 P.1", "hint": ""}, {"id": "後勤管理概論_57", "subject": "後勤管理概論", "category": "表格圖解", "title": "各級主官裝備檢查週期為何？", "answer": ["• 校長／聯隊長／指揮官：每半年乙次（飛行聯隊、松指部、戰管、通航資、氣象、官校、航技學院、後勤指揮部）", "• 大隊長／旅長／廠長：每半年乙次（全軍各單位）", "• 中隊長／營長／課長：每三個月乙次（全軍各單位）", "• 分隊長／連長／股長：每個月乙次（全軍各單位）"], "source": "後勤管理概論 P.1", "hint": ""}, {"id": "後勤管理概論_58", "subject": "後勤管理概論", "category": "核心概念", "title": "補給品十大分類為何？哪些類別戰時應優先建立存量？", "answer": ["★ 戰時優先建立存量：第 1、3、5、9 類", "• 第 1 類：糧秣給養", "• 第 2 類：編裝或配賦表之次要裝備及個人服裝裝具等", "• 第 3 類：燃料及石油產品", "• 第 4 類：建築材料", "• 第 5 類：彈藥", "• 第 6 類：個人用品（以非軍用品或福利品為主）", "• 第 7 類：編裝或配賦表內主要裝備", "• 第 8 類：藥品、醫材及醫療裝備（含零附件）", "• 第 9 類：修理零附件（不含醫療零附件）", "• 第 10 類：其他方面軍品（以經援戰地民間所需物資為主）"], "source": "後勤管理概論 P.1-2", "hint": ""}, {"id": "後勤管理概論_59", "subject": "後勤管理概論", "category": "核心概念", "title": "補給管理流程與五大運輸方式分類為何？", "answer": ["【補給管理流程】需求 → 獲得 → 儲存與分配", "【五大運輸方式】(1) 公路運輸 (2) 鐵道運輸 (3) 水路運輸 (4) 空中運輸 (5) 管道運輸（以油管及其控制設備從事輸送作業）"], "source": "後勤管理概論 P.2", "hint": ""}, {"id": "後勤管理概論_60", "subject": "後勤管理概論", "category": "核心概念", "title": "戰時傷檢分類四色代表意義為何？", "answer": ["• 紅色（立即處理）：有立即生命危險，但若及時急救，存活率高。", "• 黃色（暫緩處理）：受中度至重度傷害，有潛在生命危險，但稍微延遲處置並不會立即致命。", "• 綠色（輕傷）：輕微受傷，沒有立即生命危險。", "• 黑色（瀕死/死亡）：已死亡，或傷勢過重在現有醫療資源下無法存活。"], "source": "後勤管理概論 P.2", "hint": ""}, {"id": "後勤管理概論_61", "subject": "後勤管理概論", "category": "表格圖解", "title": "軍醫體系「二段三級制」之層級區分、作業單位與專業指管為何？", "answer": ["• 第一段【部隊衛勤】— 第一級（單位衛勤）：預防醫學推展、單位保健室開設、傷患到院前緊急救護｜作業單位：軍種建制衛生排、組及醫務隊｜專業指管：各軍種司令部軍醫組", "• 第一段【部隊衛勤】— 第二級（地區衛勤）：地區醫務所、收容中心開設、傷患到院前緊急救護｜作業單位：衛生群(連)及野戰醫院｜專業指管：陸軍後勤指揮部軍醫組", "• 第二段【地區醫療】— 第三級（地區醫療）：傷患臨床醫療｜作業單位：國軍地區(總)醫院｜專業指管：國防部軍醫局"], "source": "後勤管理概論 P.2-3", "hint": ""}, {"id": "後勤管理概論_62", "subject": "後勤管理概論", "category": "核心概念", "title": "政府採購法「採購區分」（工程、財物、勞務）與「招標方式」為何？", "answer": ["• 工程：在地面下新建、增建、改建、修建、拆除構造物與其所屬設備及改變自然環境之行為。", "• 財物：各種物品（生鮮農漁產品除外）、材料、設備、機具與其他動產、不動產、權利及其他經主管機關認定之財物。", "• 勞務：專業服務、技術服務、資訊服務、研究發展、營運管理、維修、訓練、勞力及其他經主管機關認定之勞務。", "• 招標方式（3種）：公開招標、選擇性招標、限制性招標。"], "source": "後勤管理概論 P.3-4", "hint": ""}, {"id": "後勤管理概論_63", "subject": "後勤管理概論", "category": "表格圖解", "title": "政府採購金額五級門檻（工程／財物／勞務）為何？", "answer": ["• 小額採購：均為 15 萬元以下", "• 未達公告金額逾公告金額十分之一：均為 15 萬元（不含）至 100 萬元（不含）", "• 公告金額：均為 150 萬元", "• 查核金額：工程 5,000 萬元 ／ 財物 5,000 萬元 ／ 勞務 1,000 萬元", "• 巨額採購：工程 2 億元以上 ／ 財物 1 億元以上 ／ 勞務 2,000 萬元以上"], "source": "後勤管理概論 P.4", "hint": ""}, {"id": "後勤管理概論_64", "subject": "後勤管理概論", "category": "核心概念", "title": "受支援部隊類型與方式（過境部隊 vs. 增援部隊）為何？", "answer": ["1. 過境部隊：由過境作戰地區之所屬地支部，對過境部隊需求完成後勤支援。", "2. 增援部隊：受增援作戰區之地支部，對奉命令增援部隊作戰需求完成後勤支援。"], "source": "後勤管理概論 P.4", "hint": ""}, {"id": "後勤管理概論_65", "subject": "後勤管理概論", "category": "核心概念", "title": "空軍後勤組織體系（D / I / O）職責與涵蓋範圍為何？", "answer": ["1. 專業後勤（D）：專業指揮部階層之職責，以「建立戰力」為主（基地發展、專業補給、後方與後勤區運輸、生產五級修護、對場站專業支援）。", "2. 場站後勤（I）：空軍修護補給部隊之職責，以「增進戰力」為主（基地補給、場站三/四級修護、部隊停機線修護支援及補給支援）。", "3. 單位後勤（O）：各部隊之職責，以「維持戰力」為主（單位補給作業及武器、裝備一/二級維護）。"], "source": "後勤管理概論 P.4", "hint": ""}, {"id": "後勤管理概論_66", "subject": "後勤管理概論", "category": "核心概念", "title": "後勤區分（通用聯合後勤 vs. 軍種專用後勤）為何？", "answer": ["1. 通用聯合後勤：對兩個軍種以上通用性裝備（軍品）補給、保修及運輸、衛勤等勤務，由通用聯合後勤機構（陸軍後勤指揮部）統一指揮、掌握、運用，支援國軍部隊作戰。", "2. 軍種專用後勤：各軍種基於任務及作戰需要，建立軍種專用裝備（軍品）之補給及保修勤務，支援部隊作戰。"], "source": "後勤管理概論 P.4-5", "hint": ""}, {"id": "後勤管理概論_67", "subject": "後勤管理概論", "category": "表格圖解", "title": "戰時後勤指管體系與聯合作戰指揮中心「後勤中心」編組為何？", "answer": ["• 指揮鏈：總統 → 參謀總長 → 下轄「聯合作戰指揮中心（作戰指揮體系：人事、情報、後勤、指管系統、政戰）」、「戰爭支援中心（作戰支援體系，含臺閩戰力綜合協調中心）」、「政軍指揮中心（跨部會編組：國防事務作業組、全民動員整備組）」。", "• 關係區分：聯合作戰指揮中心與戰爭支援中心為「支援協調關係（提出需求→支援）」；政軍指揮中心對戰爭支援中心為「資源申請→支援」。", "• 後勤中心編組：主任室下轄四組——「任務管制組」（下轄後勤作業管制組、聯合運輸管制組）、「後勤支援組」、「衛勤支援組」、「物力動員管制組」。"], "source": "後勤管理概論 P.5", "hint": ""}, {"id": "後勤管理概論_68", "subject": "後勤管理概論", "category": "核心概念", "title": "軍事裝備投資建案計畫階段的四項作業文件與主責單位為何？", "answer": ["1. 作戰(研發)需求文件 — 參謀本部", "2. 系統分析文件 — 整評司", "3. 期程工項文件 — 軍備局", "4. 整體獲得規劃書 — 戰規司"], "source": "後勤管理概論 P.5", "hint": ""}, {"id": "後勤管理概論_69", "subject": "後勤管理概論", "category": "核心概念", "title": "何謂「三高一長品項」？", "answer": ["高單價、高裝置數、高配換率、長交期"], "source": "後勤管理概論 P.5", "hint": ""}, {"id": "聯合情監偵_70", "subject": "聯合情監偵", "category": "核心重點", "title": "一、聯合情監偵目的：", "answer": ["聯合情監偵為執行聯合防衛作戰之重要憑藉，其目的在有效掌握當面敵情、臺海周邊陸地、水面(下)、空中、電磁、網路、太空目標，確保軍事任務達成，以維護主權與確保國家安全。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_71", "subject": "聯合情監偵", "category": "核心重點", "title": "二、聯合情監偵特性：", "answer": ["（一）時效性：情監偵資料為軍事決策、用兵指導及各項建軍備戰之參據，須講求時效，以適時提供運用，俾利全般任務之啟動及推展。", "（二）完整性：情蒐、監控、偵察之資料必須具有完整性，方有助於各級指揮官對情況之全面瞭解。", "（三）多元性：監視與偵察須經由多元化之手段與方法，再藉處理、分析等作業，進而產生具有多元性之綜合知識。", "（四）運用性：監偵任務之最終結果為情資產生，如何在適時適切分發及有效之運用，才不失去情資產生之意義。", "（五）隱密性：情監偵任務，本質即為秘密工作，以矇騙欺敵，隱匿我之企圖。", "（六）連續性：情監偵作業屬長期性蒐整，進行查證比對，方能掌握全般情況及後續發展。", "（七）科技性：科技發達，情監偵之偵蒐、處理、傳遞及儲存，有賴高科技裝備及技術，以節約人力，提升作業品質，爭取時效。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_72", "subject": "聯合情監偵", "category": "核心重點", "title": "三、聯合情監偵整備原則：", "answer": ["統合全軍各情蒐機構，結合民用衛星、雷達、影像、航空器及船舶等，組建全民情報網，滿足任務需求、重視作業安全、處理快速、情資「共用、共享」及可支援各階層作戰所需之目的，整合C5ISR系統及資料庫連線，增進電偵、情蒐、研析效能，及運用情傳多重路徑自動傳輸作業等，加強情監偵系統自動化之能力。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_73", "subject": "聯合情監偵", "category": "核心重點", "title": "四、數位圖資作業與運用的目的：", "answer": ["數位圖資作業之核心目的在於透過資料的蒐集、處理與整合，將原始數據轉化為具備時效性與準確性的情報產物，以支援指揮官及其幕僚達成「決策優勢」(Decision Advantage)，即比敵軍更快、更好、更有效地做出決定並採取行動。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_74", "subject": "聯合情監偵", "category": "核心重點", "title": "五、數位圖資定義與範疇：", "answer": ["（一）地理空間情報(GEOINT)：", "指對影像及地理空間資訊的開發與分析，用以描述、評估及視覺化表現地球上的物理特徵與地理參考活動。", "（二）數位圖資作業：", "指同步整合感測器、平臺、處理體系(PED)系統及分析能力，支援當前與未來情報作戰的活動。", "（三）全球整合情監偵(GIISR)：", "空軍核心職能之一，旨在跨域同步規劃與運作情監偵資產，保障軍事行動之執行。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_75", "subject": "聯合情監偵", "category": "核心重點", "title": "六、空軍情報作業程序（繪製循環圖）：", "answer": ["情報作業程序包含指導、蒐集、處理及運用4個基本程序。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_76", "subject": "聯合情監偵", "category": "核心重點", "title": "七、情報蒐集要項與其他情報事項：", "answer": ["（一）情報蒐集要項：為各級指揮官與其情報參謀，在某一特定時間內，基於完成任務提出敵(他)方對我建軍、備戰及作戰任務構成嚴重威脅或妨礙我任務達成的情報蒐集項目，以供指揮官下達至當之決心。", "（二）其他情報事項：為情報蒐集要項以外之情報需求，亦即可能影響我任務達成之敵可能行動、特點、弱點及有關之情報事項。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_77", "subject": "聯合情監偵", "category": "核心重點", "title": "八、情報資料蒐集來源：", "answer": ["指蒐集與傳遞情報資料之機構、人員及偵蒐工具。例如電偵(電訊、電子、遙測)、雷達、影像(空照、衛照、平面)、傳媒(網路、媒體、視訊)、目視(戰場偵蒐)、技術調查、交換及敵後情報等。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_78", "subject": "聯合情監偵", "category": "核心重點", "title": "九、情報作業處理：", "answer": ["情報處理為產生情報之必要程序，處理方式包括登記、鑑定、研判等步驟，並善用歸納、演澤及辯證等思維方法進行查證、比對、分析篩檢及研整，以產生正確而有價值的情報，方能有效運用。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_79", "subject": "聯合情監偵", "category": "核心重點", "title": "十、情報鑑定區分，可靠性及正確性：", "answer": ["（一）可靠性", "１、「甲」：幾乎確定可靠", "２、「乙」：經常可靠", "３、「丙」：尚可靠", "４、「丁」：可靠性可疑", "５、「戊」：不可靠", "（二）正確性", "１、「一」：幾乎確定正確", "２、「二」：相當正確", "３、「三」：可能正確", "４、「四」：正確性可疑", "５、「五」：不正確"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_80", "subject": "聯合情監偵", "category": "核心重點", "title": "十一、空軍情報任務：", "answer": ["（一）防止奇襲：防止來自任何方面之戰略、戰術或科學技術之奇襲。", "（二）提供準備：提供戰備或作戰所需諮詢之正確情報。", "（三）協助作戰：支援空軍作戰計畫之調整、草擬與實施。", "（四）保障安全：確保適當之反情報措施，以策安全。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_81", "subject": "聯合情監偵", "category": "核心重點", "title": "十二、空中偵察任務：", "answer": ["係由空軍部隊或空軍協同陸軍、海軍或聯合軍種，以航空器由空中目視、照相、氣象、電子儀器、偵察衛星等，蒐集各種軍事情報資料，藉以明瞭敵軍在作戰各時期之準備活動，俾供我策定作戰計畫，指揮運用之依據。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_82", "subject": "聯合情監偵", "category": "核心重點", "title": "十三、雷達情報目的：", "answer": ["係以現有陸基、機載雷達及戰情預警系統，建構綿密防空雷達網直接偵獲敵方空中、海上及地面一切動態，藉直接觀察雷達螢光幕攝取螢光幕照片及整合指管中心，以蒐集敵方動態，經處理研判而產生情報，謂雷達情報。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_83", "subject": "聯合情監偵", "category": "核心重點", "title": "十四、電訊電子情報目的：", "answer": ["係利用通信、電子偵測裝備與其他方法截聽、測向或電子偵測等方法所獲致情報或由敵方無線電通信系統或電子設施中，以截聽、測向及偵測所得資料，經破譯整研處理後產生之情報，均稱為電訊電子情報。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_84", "subject": "聯合情監偵", "category": "核心重點", "title": "十五、情報判斷主文五大段：", "answer": ["（一）任務", "（二）作戰地區特性", "（三）敵軍狀況", "（四）敵可能行動", "（五）結論"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_85", "subject": "聯合情監偵", "category": "核心重點", "title": "十六、戰場情報準備：", "answer": ["依陸軍戰場情報準備作業教範，以各種透明圖式樣板，藉戰場敵情、天候、地形分析及目標分析等，掌握戰場環境因素、敵軍威脅與可能行動，供決心下達及計畫作為之依據。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_86", "subject": "聯合情監偵", "category": "核心重點", "title": "十七、聯合作戰環境情報準備主要步驟：", "answer": ["（一）界定作戰環境", "（二）分析作戰環境影響", "（三）評估敵軍威脅", "（四）掌握敵可能行動方案"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_87", "subject": "聯合情監偵", "category": "核心重點", "title": "十八、聯合作戰環境情報整備之界定「聯合作戰地區」：", "answer": ["是指在軍事行動中，統合運用兩個或以上不同軍種，在明確的指揮管制關係下，執行共同任務的區域。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_88", "subject": "聯合情監偵", "category": "核心重點", "title": "十九、聯合作戰環境情報整備之界定「作戰地區」：", "answer": ["上級律定任務所轄之作戰區域或指揮官依任務所律定的作戰區域，範圍包含空中、陸上及海上。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_89", "subject": "聯合情監偵", "category": "核心重點", "title": "二十、聯合作戰環境情報整備之界定「利害地區」：", "answer": ["乃是各級部隊指揮官所關切的區域，其範圍包括作戰地區及作戰地區鄰接(或不相鄰)之區域，甚至由作戰地區延伸至敵境之相關區域，利害地區有助於聚焦情報重點，以便監控作戰地區外有可能影響當前作戰之相關因素，因此利害地區會大於作戰地區。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_90", "subject": "聯合情監偵", "category": "核心重點", "title": "二十一、指揮官關鍵情資需求包含：", "answer": ["（一）優先情報需求(Priority Information Requriements，PIR)可由兩方向提列：", "１、為評估作戰環境而對敵軍狀況或作戰環境所迫切瞭解之情報。", "２、為驗證或排除假定事項所需確認之情資。", "（二）友軍部隊情資需求(Friendly Forces Information Requriements，FFIR)─係掌握友軍兵、火力狀況與支援能力。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_91", "subject": "聯合情監偵", "category": "核心重點", "title": "二十二、聯合作戰環境情報整備之「評估敵軍威脅」要素：", "answer": ["（一）確認敵軍部隊能力。", "（二）確認當前敵軍狀況。", "（三）判別敵威脅能力、企圖與弱點。", "（四）考量敵軍各種戰術行動。", "（五）分析確認敵軍作戰重心與高價值目標(HVT)。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_92", "subject": "聯合情監偵", "category": "核心重點", "title": "二十三、聯合作戰環境情報整備之「研判敵可能行動」４個步驟：", "answer": ["（一）列舉敵可能行動方案。", "（二）完成敵可能行動圖解。", "（三）製作敵徵候圖解。", "（四）擬定偵蒐部隊初步運用構想。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_93", "subject": "聯合情監偵", "category": "核心重點", "title": "二十四、空軍戰場情報準備作業程序：", "answer": ["（一）界定戰場空間。", "（二）分析作戰地區。", "（三）評估敵軍威脅。", "（四）研判敵可能行動。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_94", "subject": "聯合情監偵", "category": "核心重點", "title": "二十五、敵可能行動方案區分「最可能行動方案」及「最危險行動方案」，兩者在定義：", "answer": ["（一）最可能行動方案：指根據敵方的當前狀況、能力、意圖以及過去的行為，敵方最有可能採取的行動方案。", "（二）最危險行動方案：指如果敵方執行這個行動方案，將對我方部隊構成最大的威脅。這是可能對我方任務或不對造成最大損害的情境，即使它未必是最可能發生的情境。"], "source": "聯合情監偵重點整理", "hint": ""}, {"id": "聯合情監偵_95", "subject": "聯合情監偵", "category": "核心重點", "title": "二十六、開源情報的定義與範圍：", "answer": ["（一）開源情報(OSINT)：指針對公開可取得之資訊，經過蒐集、整理、分析、驗證及判斷後，產生足以回答情報需求之情資。", "（二）公開資訊(PAI)不等於情報：PAI 必須經過「蒐集→整理→分析→驗證→判斷」之情報循環程序，始能稱為「OSINT」。", "（三）核心來源：包含新聞媒體、社群媒體、商業衛星影像(如Planet Labs、Maxar)、航空船舶AIS資料、學術研究、政府公開資料、商業資料庫及網路論壇等八大類。"], "source": "聯合情監偵重點整理", "hint": ""}], "cloze": [{"id": "cloze_air_1", "subject": "空軍作戰概論", "question": "空軍基本特性計有高高度、遠航程及（　　）三項。", "answer": "大速度", "source": "第一單元：空軍作戰概述"}, {"id": "cloze_air_2", "subject": "空軍作戰概論", "question": "C5ISR系統指管通資網情監偵，其英文全名為Command, Control, Communications, Computers,（　　）, Intelligence, Surveillance and Reconnaissance。", "answer": "Cyber", "source": "第二單元：空軍概況"}, {"id": "cloze_air_3", "subject": "空軍作戰概論", "question": "空軍作戰基本型態，基於軍種特性與組織體系，由專設指揮機構以統一指揮、集中管制各部隊作戰，故以（　　）為空軍作戰指揮基本型態。", "answer": "作戰管制", "source": "第二單元：空軍概況"}, {"id": "cloze_air_4", "subject": "空軍作戰概論", "question": "我國新採購之F-16V (Block 70) 多用途戰鬥機，配備諾格公司研製之（　　）主動電子掃描陣列（AESA）雷達，具備先進多目標追蹤與射控能力。", "answer": "AN/APG-83 SABR", "source": "第三單元：空軍新式武器介紹"}, {"id": "cloze_air_5", "subject": "空軍作戰概論", "question": "愛國者三型增程型（PAC-3 MSE）飛彈採用雙脈衝固態火箭發動機，其終端攔截目標方式採（　　）動能殺傷技術。", "answer": "碰撞殺傷（或hit-to-kill）", "source": "第三單元：空軍新式武器介紹"}, {"id": "cloze_air_6", "subject": "空軍作戰概論", "question": "中科院「強弓專案」研製之國造天弓四型（強弓一型）防空飛彈系統，設計最大攔截高度可達（　　）英呎（約70公里），定位比擬高空層飛彈防禦。", "answer": "229,000（或22.9萬）", "source": "第三單元：空軍新式武器介紹"}, {"id": "cloze_air_7", "subject": "空軍作戰概論", "question": "我國籌購之NASAMS國家先進地對空飛彈系統，地面防空配賦主要延伸型攔截飛彈型號為（　　），有效攔截距離逾27.7浬。", "answer": "AMRAAM-ER", "source": "第三單元：空軍新式武器介紹"}, {"id": "cloze_air_8", "subject": "空軍作戰概論", "question": "擊殺鏈（Kill Chain）為指揮官於聯合目標處理程序第五步驟執行之程序，其六大循環步驟英文簡稱為（　　）。", "answer": "F2T2EA", "source": "第四單元：空軍無人機作戰運用"}, {"id": "cloze_air_9", "subject": "空軍作戰概論", "question": "空軍中隊（連級）以上基（陣）地自衛戰鬥編組，應區分為指揮組、守備隊、機動隊、（　　）及預備隊等五個任務隊。", "answer": "防護隊", "source": "第三單元：基（陣）地防衛作戰"}, {"id": "cloze_air_10", "subject": "空軍作戰概論", "question": "空軍電子戰係運用電磁與指向性能量，現代戰場已全面進入「（　　）」時代，電磁頻譜成為與陸、海、空、天、網並列之獨立作戰域。", "answer": "電磁頻譜作戰（或EMSO）", "source": "第三單元：電子戰"}, {"id": "cloze_air_11", "subject": "空軍作戰概論", "question": "聯合防空作戰範圍包括積極防空與（　　）兩種，後者乃運用疏散、掩蔽、偽裝及防護等各項措施，以減低敵空中襲擊效果。", "answer": "消極防空", "source": "第三單元：空軍作戰類型介紹"}, {"id": "cloze_air_12", "subject": "空軍作戰概論", "question": "空軍反制作戰目標物重心選擇，首在敵作戰指揮中心、機場跑滑道、（　　）、油彈庫、空軍飛機及重要修護補給中心等。", "answer": "防空飛彈陣地", "source": "第三單元：空軍作戰類型介紹"}, {"id": "cloze_air_13", "subject": "空軍作戰概論", "question": "密接支援作戰之空援申請，陸軍由營級（含）以上單位提出，海軍以（　　）為最低申請單位，按JAOC程序作業核轉處理。", "answer": "單艦", "source": "第三單元：密接支援作戰"}, {"id": "cloze_air_14", "subject": "空軍作戰概論", "question": "「臺灣之盾」（T-Dome）以美製（　　）整合戰鬥指揮系統作為串接感測與射手節點之神經中樞骨幹，提升跨平臺協同攔截效能。", "answer": "IBCS（或Integrated Battle Command System）", "source": "第六單元：課程總結（臺灣之盾概述）"}, {"id": "cloze_air_15", "subject": "空軍作戰概論", "question": "國軍「作戰階段」區分為常態應處、備戰部署、聯合反登陸、濱海暨灘岸戰鬥、縱深防禦與（　　）。", "answer": "持久作戰", "source": "第一單元：空軍作戰概述"}, {"id": "cloze_air_16", "subject": "空軍作戰概論", "question": "我國向美採購之MQ-9B無人機，其採購型號為（　　）構型，具備海洋長航程監偵及反潛任務酬載能力。", "answer": "SeaGuardian（或海衛士）", "source": "第三單元：空軍新式武器介紹"}, {"id": "cloze_air_17", "subject": "空軍作戰概論", "question": "無人機於防空作戰中運用偽電子輻射信號使敵誤判，誘使敵艦船團消耗防空飛彈之作戰類型稱為（　　）。", "answer": "防空誘標", "source": "第四單元：空軍無人機作戰運用"}, {"id": "cloze_air_18", "subject": "空軍作戰概論", "question": "空軍後勤支援設（施）備與所需補給品，依作戰構想採縱深配置與（　　），增加支援彈性，確保持續支援能力與韌性。", "answer": "分區混儲", "source": "第二單元：空軍情報、後勤及資電作戰"}, {"id": "cloze_air_19", "subject": "空軍作戰概論", "question": "空軍指管戰管電子系統中，早期預警雷達具備（　　）、汽燃式目標及水面目標等偵蒐能力，提升防空作戰整體效益。", "answer": "戰術彈道飛彈", "source": "第二單元：空軍指管電子系統"}, {"id": "cloze_air_20", "subject": "空軍作戰概論", "question": "戰時基（陣）地反突擊作戰應秉持速戰速決原則，務使突擊之敵不能如期擴張、不能如期破壞目標、不能如期佔領要地及（　　）。", "answer": "不能如期建立支撐點", "source": "第三單元：基（陣）地防衛作戰"}, {"id": "cloze_air_21", "subject": "空軍作戰概論", "question": "獨立陣地自衛戰鬥作戰概念，本「（　　）」精神，藉綿密陣地編組及精實戰備整備，確保陣地安全。", "answer": "獨立作戰，固守待援，主動反制，相機策應", "source": "第三單元：獨立陣地自衛戰鬥"}, {"id": "cloze_air_22", "subject": "空軍作戰概論", "question": "聯合空降作戰特遣部隊指揮官派遣規定，聯合空降特遣部隊指揮官通常由（　　）軍官派任，空降部隊指揮官由陸軍派任。", "answer": "空軍", "source": "第二單元：聯合空降作戰"}, {"id": "cloze_air_23", "subject": "空軍作戰概論", "question": "AIM-9X Block II短程空對空飛彈，其導引方式採用128×128元件（　　）尋標器，具備優異之高離軸發射與抗干擾能力。", "answer": "焦平面陣列成像（或紅外線影像導引）", "source": "第三單元：空軍新式武器介紹"}, {"id": "cloze_air_24", "subject": "空軍作戰概論", "question": "現階段空軍戰力整建依「防衛固守，重層嚇阻」戰略，聚焦於早期預警、防敵奇襲與（　　）三大面向。", "answer": "遠距接戰", "source": "第六單元：課程總結"}, {"id": "cloze_log_25", "subject": "後勤管理概論", "question": "整體後勤支援（ILS）三大面向為後勤工程、後勤支援及（　　）。", "answer": "整體後勤支援管理（ILSP）", "source": "後勤管理概論 P.1"}, {"id": "cloze_log_26", "subject": "後勤管理概論", "question": "主官裝備檢查所需 2 張表為各單位裝備額定存量表（AF-158 表）及主官裝備檢查紀錄表（　　）。", "answer": "CAFM 6014 表", "source": "後勤管理概論 P.1"}, {"id": "cloze_log_27", "subject": "後勤管理概論", "question": "各級主官裝備檢查週期中，中隊長／營長／課長為（　　）乙次，分隊長／連長／股長為每個月乙次。", "answer": "每三個月", "source": "後勤管理概論 P.1"}, {"id": "cloze_log_28", "subject": "後勤管理概論", "question": "補給品十大分類中，戰時應優先建立存量的類別為第（　　）類。", "answer": "1、3、5、9", "source": "後勤管理概論 P.1"}, {"id": "cloze_log_29", "subject": "後勤管理概論", "question": "補給品第 5 類為彈藥，第 9 類為（　　）（不含醫療零附件）。", "answer": "修理零附件", "source": "後勤管理概論 P.1-2"}, {"id": "cloze_log_30", "subject": "後勤管理概論", "question": "戰時傷檢分類中，有立即生命危險但及時急救存活率高者為（　　）色（立即處理）。", "answer": "紅", "source": "後勤管理概論 P.2"}, {"id": "cloze_log_31", "subject": "後勤管理概論", "question": "軍醫體系「二段三級制」中，第一段為部隊衛勤（第一、二級），第二段為（　　）（第三級，國防部軍醫局指管）。", "answer": "地區醫療", "source": "後勤管理概論 P.2-3"}, {"id": "cloze_log_32", "subject": "後勤管理概論", "question": "政府採購法之「查核金額」，工程與財物為 5,000 萬元，勞務為（　　）萬元。", "answer": "1,000", "source": "後勤管理概論 P.4"}, {"id": "cloze_log_33", "subject": "後勤管理概論", "question": "政府採購法之「巨額採購」，工程為 2 億元以上、財物為 1 億元以上，勞務為（　　）萬元以上。", "answer": "2,000", "source": "後勤管理概論 P.4"}, {"id": "cloze_log_34", "subject": "後勤管理概論", "question": "空軍後勤組織體系 D/I/O 中，場站後勤（I）以（　　）為主，負責三、四級修護與部隊停機線修護支援。", "answer": "增進戰力", "source": "後勤管理概論 P.4"}, {"id": "cloze_log_35", "subject": "後勤管理概論", "question": "通用聯合後勤係由（　　）統一指揮、掌握、運用，支援國軍部隊作戰。", "answer": "陸軍後勤指揮部", "source": "後勤管理概論 P.4"}, {"id": "cloze_log_36", "subject": "後勤管理概論", "question": "軍事裝備投資建案計畫階段中，「系統分析文件」主責單位為（　　），「整體獲得規劃書」主責單位為戰規司。", "answer": "整評司", "source": "後勤管理概論 P.5"}, {"id": "cloze_log_37", "subject": "後勤管理概論", "question": "「三高一長品項」係指高單價、高裝置數、高配換率與（　　）。", "answer": "長交期", "source": "後勤管理概論 P.5"}, {"id": "cloze_isr_38", "subject": "聯合情監偵", "question": "聯合情監偵七大特性：時效性、完整性、多元性、運用性、隱密性、連續性及（　　）。", "answer": "科技性", "source": "聯合情監偵 二"}, {"id": "cloze_isr_39", "subject": "聯合情監偵", "question": "數位圖資作業之核心目的，在於支援指揮官及其幕僚達成「（　　）」（Decision Advantage）。", "answer": "決策優勢", "source": "聯合情監偵 四"}, {"id": "cloze_isr_40", "subject": "聯合情監偵", "question": "數位圖資定義中，同步整合感測器、平臺、（　　）系統及分析能力，支援當前與未來情報作戰。", "answer": "處理體系(PED)", "source": "聯合情監偵 五"}, {"id": "cloze_isr_41", "subject": "聯合情監偵", "question": "空軍情報作業程序（繪製循環圖）包含指導、蒐集、（　　）及運用 4 個基本程序。", "answer": "處理", "source": "聯合情監偵 六"}, {"id": "cloze_isr_42", "subject": "聯合情監偵", "question": "情報鑑定區分之「可靠性」分甲至戊五級，其中「丙」代表（　　），「丁」代表可靠性可疑。", "answer": "尚可靠", "source": "聯合情監偵 十"}, {"id": "cloze_isr_43", "subject": "聯合情監偵", "question": "情報鑑定區分之「正確性」分一至五級，其中「二」代表（　　），「三」代表可能正確。", "answer": "相當正確", "source": "聯合情監偵 十"}, {"id": "cloze_isr_44", "subject": "聯合情監偵", "question": "情報判斷主文五大段依序為：任務、作戰地區特性、敵軍狀況、（　　）、結論。", "answer": "敵可能行動", "source": "聯合情監偵 十五"}, {"id": "cloze_isr_45", "subject": "聯合情監偵", "question": "聯合作戰環境情報準備四大主要步驟：界定作戰環境、分析作戰環境影響、評估敵軍威脅及（　　）。", "answer": "掌握敵可能行動方案", "source": "聯合情監偵 十七"}, {"id": "cloze_isr_46", "subject": "聯合情監偵", "question": "指揮官關鍵情資需求包含：優先情報需求（PIR）與（　　）（FFIR）。", "answer": "友軍部隊情資需求", "source": "聯合情監偵 二十一"}, {"id": "cloze_isr_47", "subject": "聯合情監偵", "question": "公開資訊（PAI）不等於情報，必須經過「蒐集→整理→分析→驗證→（　　）」之情報循環程序，始能稱為「OSINT」。", "answer": "判斷", "source": "聯合情監偵 二十六"}], "schedule": [{"day": 1, "date": "2026-11-30", "label": "11/30 (一)", "phase": "第一輪打底", "title": "後勤（上）＋採購區分", "desc": "ILS 三面向、主官裝檢週期與 2 張表（AF-158 / CAFM 6014）、補給 10 類（1/3/5/9 優先）、傷檢四色、二段三級制、採購區分與招標方式", "cardIds": ["後勤管理概論_55", "後勤管理概論_56", "後勤管理概論_57", "後勤管理概論_58", "後勤管理概論_59", "後勤管理概論_60", "後勤管理概論_61", "後勤管理概論_62"], "clozeIds": ["cloze_log_25", "cloze_log_26", "cloze_log_27", "cloze_log_28", "cloze_log_29", "cloze_log_30", "cloze_log_31"], "type": "study"}, {"day": 2, "date": "2026-12-01", "label": "12/01 (二)", "phase": "第一輪打底", "title": "後勤（下）＋情監偵一～二", "desc": "採購五級金額表、過境/增援、D/I/O、戰時指管與後勤中心編組、建案四文件、三高一長 ＋ 情監偵目的與七大特性", "cardIds": ["後勤管理概論_63", "後勤管理概論_64", "後勤管理概論_65", "後勤管理概論_66", "後勤管理概論_67", "後勤管理概論_68", "後勤管理概論_69", "聯合情監偵_70", "聯合情監偵_71"], "clozeIds": ["cloze_log_32", "cloze_log_33", "cloze_log_34", "cloze_log_35", "cloze_log_36", "cloze_log_37", "cloze_isr_38"], "type": "study"}, {"day": 3, "date": "2026-12-02", "label": "12/02 (三)", "phase": "第一輪打底", "title": "聯合情監偵（三～十一）", "desc": "整備原則、數位圖資/PED、情報循環四程序、情報鑑定可靠性甲～戊與正確性一～五、空軍情報四任務", "cardIds": ["聯合情監偵_72", "聯合情監偵_73", "聯合情監偵_74", "聯合情監偵_75", "聯合情監偵_76", "聯合情監偵_77", "聯合情監偵_78", "聯合情監偵_79", "聯合情監偵_80"], "clozeIds": ["cloze_isr_39", "cloze_isr_40", "cloze_isr_41", "cloze_isr_42", "cloze_isr_43"], "type": "study"}, {"day": 4, "date": "2026-12-03", "label": "12/03 (四)", "phase": "第一輪打底", "title": "聯合情監偵（十二～二十二）", "desc": "空中偵察/雷達/電訊情報、情報判斷五大段、聯合作戰環境情報準備與界定、PIR/FFIR、評估敵軍威脅五要素", "cardIds": ["聯合情監偵_81", "聯合情監偵_82", "聯合情監偵_83", "聯合情監偵_84", "聯合情監偵_85", "聯合情監偵_86", "聯合情監偵_87", "聯合情監偵_88", "聯合情監偵_89", "聯合情監偵_90", "聯合情監偵_91"], "clozeIds": ["cloze_isr_44", "cloze_isr_45", "cloze_isr_46"], "type": "study"}, {"day": 5, "date": "2026-12-04", "label": "12/04 (五)", "phase": "第一輪打底（週五減半）", "title": "聯合情監偵（二十三～二十六）", "desc": "【週五減半】研判敵行動四步驟、空軍戰場情報準備、最可能/最危險行動方案、OSINT 與 PAI 循環（共 4 題）", "cardIds": ["聯合情監偵_92", "聯合情監偵_93", "聯合情監偵_94", "聯合情監偵_95"], "clozeIds": ["cloze_isr_47"], "type": "study"}, {"day": 6, "date": "2026-12-07", "label": "12/07 (一)", "phase": "第一輪打底", "title": "空作填空 1–24 ＋ 簡答 1–2", "desc": "24 題高頻填空全數背熟（C5ISR、AN/APG-83 SABR、F2T2EA、IBCS 等）＋ 簡答 1–2（空軍基本特性、空作部平戰時任務）", "cardIds": ["空軍作戰概論_1", "空軍作戰概論_2", "空軍作戰概論_3", "空軍作戰概論_4", "空軍作戰概論_5", "空軍作戰概論_6", "空軍作戰概論_7", "空軍作戰概論_8", "空軍作戰概論_9", "空軍作戰概論_10", "空軍作戰概論_11", "空軍作戰概論_12", "空軍作戰概論_13", "空軍作戰概論_14", "空軍作戰概論_15", "空軍作戰概論_16", "空軍作戰概論_17", "空軍作戰概論_18", "空軍作戰概論_19", "空軍作戰概論_20", "空軍作戰概論_21", "空軍作戰概論_22", "空軍作戰概論_23", "空軍作戰概論_24", "空軍作戰概論_25", "空軍作戰概論_26"], "clozeIds": ["cloze_air_1", "cloze_air_2", "cloze_air_3", "cloze_air_4", "cloze_air_5", "cloze_air_6", "cloze_air_7", "cloze_air_8", "cloze_air_9", "cloze_air_10", "cloze_air_11", "cloze_air_12", "cloze_air_13", "cloze_air_14", "cloze_air_15", "cloze_air_16", "cloze_air_17", "cloze_air_18", "cloze_air_19", "cloze_air_20", "cloze_air_21", "cloze_air_22", "cloze_air_23", "cloze_air_24"], "type": "study"}, {"day": 7, "date": "2026-12-08", "label": "12/08 (二)", "phase": "第一輪打底", "title": "空軍作戰概論（簡答 3–15）", "desc": "核心能力與限制、JAOC 五中心、13 大作戰類型、反制/密接支援、F2T2EA、聯合目標處理程序、支援陸海軍能力與限制", "cardIds": ["空軍作戰概論_27", "空軍作戰概論_28", "空軍作戰概論_29", "空軍作戰概論_30", "空軍作戰概論_31", "空軍作戰概論_32", "空軍作戰概論_33", "空軍作戰概論_34", "空軍作戰概論_35", "空軍作戰概論_36", "空軍作戰概論_37", "空軍作戰概論_38", "空軍作戰概論_39"], "clozeIds": [], "type": "study"}, {"day": 8, "date": "2026-12-09", "label": "12/09 (三)", "phase": "第一輪打底", "title": "空作簡答 16–24 ＋ 申論 1", "desc": "四不原則、NASAMS/PAC-3 MSE/天弓四型、射程 54/20/5 浬、大型無人機五限制 ＋ 申論 1（正義使命 2025）", "cardIds": ["空軍作戰概論_40", "空軍作戰概論_41", "空軍作戰概論_42", "空軍作戰概論_43", "空軍作戰概論_44", "空軍作戰概論_45", "空軍作戰概論_46", "空軍作戰概論_47", "空軍作戰概論_48", "空軍作戰概論_49"], "clozeIds": [], "type": "study"}, {"day": 9, "date": "2026-12-10", "label": "12/10 (四)", "phase": "第一輪打底", "title": "空軍作戰概論（申論 2–5）", "desc": "臺灣之盾 T-Dome、灰色地帶與無人機成本強加、中共 AI 軍事應用與挑戰、一國兩制→臺灣方案", "cardIds": ["空軍作戰概論_50", "空軍作戰概論_51", "空軍作戰概論_52", "空軍作戰概論_53"], "clozeIds": [], "type": "study"}, {"day": 10, "date": "2026-12-11", "label": "12/11 (五)", "phase": "第一輪打底（週五減半）", "title": "空軍作戰概論（申論 6）", "desc": "【週五減半】壓軸 1 題：結合不對稱作戰思維與多軍兵種聯合擊殺網，申論空軍未來空防韌性建構與戰力整建方向", "cardIds": ["空軍作戰概論_54"], "clozeIds": [], "type": "study"}, {"day": 11, "date": "2026-12-14", "label": "12/14 (一)", "phase": "第一次總複習考", "title": "第一次自我總複習模擬考", "desc": "三科全範圍混考：15 題高頻填空 ＋ 6 題簡答自評 ＋ 2 題申論大標默寫，系統自動診斷弱點", "cardIds": [], "clozeIds": [], "type": "exam1"}, {"day": 12, "date": "2026-12-15", "label": "12/15 (二)", "phase": "弱點專攻日", "title": "錯題與易混數字搶修", "desc": "集中清零「需加強／未熟記」卡片與模擬考錯題，並核對採購金額、防空射程與甲～戊／一～五總表", "cardIds": [], "clozeIds": [], "type": "weakness"}, {"day": 13, "date": "2026-12-16", "label": "12/16 (三)", "phase": "第二次總複習考", "title": "第二次自我總複習考（考前驗收）", "desc": "三科全範圍二次模擬考，比對第一次成績並確認錯題與高頻簡答／申論全數過關", "cardIds": [], "clozeIds": [], "type": "exam2"}]};
+    const CARD_MAP = new Map(APP_DATA.cards.map(c => [c.id, c]));
+    const CLOZE_MAP = new Map(APP_DATA.cloze.map(q => [q.id, q]));
+    const STORAGE_KEY = "af_116_planner_v1";
+
+    let state = {
+      activeDay: 1,
+      showCheat: false,
+      dayTab: "cards", // cards | outline | cloze
+      dcIdx: 0,
+      dcFlipped: false,
+      dClozeIdx: 0,
+      dClozeMode: "mc",
+      dClozeAnswered: false,
+      daysDone: {},     // dayNum -> true
+      mastered: {},     // cardId -> true
+      review: {},       // cardId -> true
+      clozeWrong: {},   // clozeId -> true
+      examScores: { exam1: null, exam2: null },
+      currentExam: null, // { cloze: [], short: [], essay: [], userCloze: {}, userSelf: {} }
+      outlineRev: {}
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.daysDone) state.daysDone = p.daysDone;
+          if (p.mastered) state.mastered = p.mastered;
+          if (p.review) state.review = p.review;
+          if (p.clozeWrong) state.clozeWrong = p.clozeWrong;
+          if (p.examScores) state.examScores = p.examScores;
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          daysDone: state.daysDone,
+          mastered: state.mastered,
+          review: state.review,
+          clozeWrong: state.clozeWrong,
+          examScores: state.examScores
+        }));
+      } catch (e) {}
+    }
+
+    function getDayObj(dayNum) {
+      return APP_DATA.schedule.find(d => d.day === dayNum) || APP_DATA.schedule[0];
+    }
+
+    function updateHeader() {
+      const doneCount = Object.keys(state.daysDone).filter(k => state.daysDone[k]).length;
+      const pct = Math.round((doneCount / 13) * 100);
+      document.getElementById("headerDayProgress").textContent = `${doneCount} / 13 天`;
+      document.getElementById("headerProgressBar").style.width = `${pct}%`;
+      const mCount = APP_DATA.cards.filter(c => state.mastered[c.id]).length;
+      document.getElementById("headerCardProgress").textContent = `${mCount} / ${APP_DATA.cards.length} 題`;
+    }
+
+    function renderTimeline() {
+      const strip = document.getElementById("timelineStrip");
+      strip.innerHTML = "";
+      APP_DATA.schedule.forEach((d, idx) => {
+        if (d.day === 6 || d.day === 11) {
+          const rest = document.createElement("div");
+          rest.className = "shrink-0 px-2.5 py-2 rounded-xl bg-slate-100 border border-dashed border-slate-300 text-center flex flex-col justify-center";
+          rest.innerHTML = `<div class="text-[10px] font-bold text-slate-400">${d.day === 6 ? "12/05–06" : "12/12–13"}</div><div class="text-xs font-semibold text-slate-500">假日休息</div>`;
+          strip.appendChild(rest);
+        }
+        const isActive = state.activeDay === d.day && !state.showCheat;
+        const isDone = !!state.daysDone[d.day];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        let cls = "shrink-0 text-left px-3 py-2 rounded-xl border transition min-w-[130px] ";
+        if (isActive) {
+          cls += "bg-slate-900 text-white border-slate-900 shadow-sm";
+        } else if (isDone) {
+          cls += "bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100";
+        } else if (d.type === "exam1" || d.type === "exam2") {
+          cls += "bg-red-50 text-red-900 border-red-200 hover:bg-red-100";
+        } else {
+          cls += "bg-slate-50 text-slate-800 border-slate-200 hover:bg-slate-100";
+        }
+        btn.className = cls;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1 text-[11px] font-bold opacity-80">
+            <span>Day ${d.day} · ${d.label}</span>
+            <span>${isDone ? "✅" : d.type.startsWith("exam") ? "📝" : ""}</span>
+          </div>
+          <div class="text-xs font-bold mt-0.5 truncate max-w-[140px]">${d.title}</div>
+        `;
+        btn.addEventListener("click", () => {
+          state.showCheat = false;
+          state.activeDay = d.day;
+          state.dcIdx = 0;
+          state.dcFlipped = false;
+          state.dClozeIdx = 0;
+          state.dClozeAnswered = false;
+          renderAll();
+        });
+        strip.appendChild(btn);
+      });
+    }
+
+    function renderBanner() {
+      const d = getDayObj(state.activeDay);
+      document.getElementById("bannerDate").textContent = `Day ${d.day}｜${d.label}`;
+      document.getElementById("bannerPhase").textContent = d.phase;
+      document.getElementById("bannerTitle").textContent = d.title;
+      document.getElementById("bannerDesc").textContent = d.desc;
+      const isDone = !!state.daysDone[d.day];
+      const st = document.getElementById("bannerStatus");
+      const btn = document.getElementById("btnToggleDayDone");
+      if (isDone) {
+        st.textContent = "✅ 已完成";
+        st.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300";
+        btn.textContent = "↩️ 取消完成標記";
+        btn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-700 hover:bg-slate-600 text-white transition";
+      } else {
+        st.textContent = "進行中";
+        st.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300";
+        btn.textContent = "✅ 標記今日進度完成";
+        btn.className = "px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition";
+      }
+    }
+
+    function renderStudyDay() {
+      const d = getDayObj(state.activeDay);
+      const cards = d.cardIds.map(id => CARD_MAP.get(id)).filter(Boolean);
+      const clozes = d.clozeIds.map(id => CLOZE_MAP.get(id)).filter(Boolean);
+
+      const mCount = cards.filter(c => state.mastered[c.id]).length;
+      document.getElementById("dayStatsText").textContent = `今日熟記：${mCount} / ${cards.length} 題`;
+
+      // Show/hide cloze tab if day has no cloze
+      const tabCloze = document.getElementById("tabDayCloze");
+      if (clozes.length === 0) {
+        tabCloze.classList.add("hidden");
+        if (state.dayTab === "cloze") state.dayTab = "cards";
+      } else {
+        tabCloze.classList.remove("hidden");
+        tabCloze.textContent = `✏️ 今日過關填空 (${clozes.length})`;
+      }
+
+      // Active tab styles
+      [["cards", "tabDayCards", "panelDayCards"], ["outline", "tabDayOutline", "panelDayOutline"], ["cloze", "tabDayCloze", "panelDayCloze"]].forEach(([k, btnId, panId]) => {
+        const active = state.dayTab === k;
+        document.getElementById(btnId).className = active
+          ? "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white transition"
+          : "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition";
+        if (k === "cloze" && clozes.length === 0) document.getElementById(btnId).classList.add("hidden");
+        document.getElementById(panId).classList.toggle("hidden", !active);
+      });
+
+      // Render Day Card
+      if (cards.length > 0) {
+        if (state.dcIdx >= cards.length) state.dcIdx = 0;
+        if (state.dcIdx < 0) state.dcIdx = cards.length - 1;
+        const c = cards[state.dcIdx];
+        document.getElementById("dcSubj").textContent = c.subject;
+        document.getElementById("dcCat").textContent = c.category;
+        document.getElementById("dcCounter").textContent = `${state.dcIdx + 1} / ${cards.length}`;
+        document.getElementById("dcQuestion").textContent = c.title;
+        document.getElementById("dcSource").textContent = c.source ? `出處：${c.source}` : "";
+        const stBadge = document.getElementById("dcState");
+        if (state.mastered[c.id]) {
+          stBadge.textContent = "✅ 已熟記";
+          stBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800";
+        } else if (state.review[c.id]) {
+          stBadge.textContent = "🔁 需加強";
+          stBadge.className = "px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900";
+        } else {
+          stBadge.className = "hidden";
+        }
+        const body = document.getElementById("dcAnswerBody");
+        body.innerHTML = "";
+        c.answer.forEach(line => {
+          const p = document.createElement("p");
+          p.textContent = line;
+          body.appendChild(p);
+        });
+        document.getElementById("dcAnswerBox").classList.toggle("hidden", !state.dcFlipped);
+      }
+
+      // Render Day Outline
+      const oList = document.getElementById("dayOutlineList");
+      oList.innerHTML = "";
+      cards.forEach(c => {
+        const box = document.createElement("div");
+        box.className = "bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5";
+        box.innerHTML = `<div class="text-xs font-bold text-slate-400">${c.category} · ${c.source || ""}</div><h4 class="text-base font-bold text-slate-900">${c.title}</h4>`;
+        const linesDiv = document.createElement("div");
+        linesDiv.className = "space-y-1.5 pt-2 border-t border-slate-100";
+        c.answer.forEach((line, idx) => {
+          const key = `${c.id}_${idx}`;
+          const rev = !!state.outlineRev[key];
+          const row = document.createElement("div");
+          row.className = "p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer text-sm text-slate-800";
+          const sp = document.createElement("span");
+          sp.textContent = line;
+          if (!rev) sp.className = "mask-blur";
+          row.appendChild(sp);
+          row.addEventListener("click", () => {
+            state.outlineRev[key] = !state.outlineRev[key];
+            sp.className = state.outlineRev[key] ? "" : "mask-blur";
+          });
+          linesDiv.appendChild(row);
+        });
+        box.appendChild(linesDiv);
+        oList.appendChild(box);
+      });
+
+      // Render Day Cloze
+      if (clozes.length > 0) {
+        if (state.dClozeIdx >= clozes.length) state.dClozeIdx = 0;
+        if (state.dClozeIdx < 0) state.dClozeIdx = clozes.length - 1;
+        const q = clozes[state.dClozeIdx];
+        document.getElementById("dClozeCounter").textContent = `${state.dClozeIdx + 1} / ${clozes.length}`;
+        document.getElementById("dClozeQ").textContent = q.question;
+        const fb = document.getElementById("dClozeFB");
+        fb.className = "hidden rounded-xl p-3.5 text-sm font-medium";
+        const optsDiv = document.getElementById("dClozeOpts");
+        const typeBox = document.getElementById("dClozeTypeBox");
+
+        if (state.dClozeMode === "mc") {
+          typeBox.classList.add("hidden");
+          optsDiv.classList.remove("hidden");
+          optsDiv.innerHTML = "";
+          const pool = Array.from(new Set(APP_DATA.cloze.filter(x => x.subject === q.subject && x.answer !== q.answer).map(x => x.answer)));
+          for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+          const opts = [q.answer, ...pool.slice(0, 3)];
+          for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+          opts.forEach(opt => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "p-3 text-left rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-sm font-medium transition";
+            b.textContent = opt;
+            b.addEventListener("click", () => {
+              if (state.dClozeAnswered) return;
+              state.dClozeAnswered = true;
+              if (opt === q.answer) {
+                b.className = "p-3 text-left rounded-xl border-2 border-emerald-600 bg-emerald-50 text-sm font-bold text-emerald-900";
+                delete state.clozeWrong[q.id];
+                fb.className = "rounded-xl p-3.5 text-sm font-medium bg-emerald-50 text-emerald-900 border border-emerald-200";
+                fb.textContent = `✅ 答對了！「${q.answer}」`;
+              } else {
+                b.className = "p-3 text-left rounded-xl border-2 border-rose-500 bg-rose-50 text-sm font-bold text-rose-900";
+                state.clozeWrong[q.id] = true;
+                fb.className = "rounded-xl p-3.5 text-sm font-medium bg-rose-50 text-rose-900 border border-rose-200";
+                fb.textContent = `❌ 正確答案是：「${q.answer}」`;
+              }
+              saveState();
+            });
+            optsDiv.appendChild(b);
+          });
+        } else {
+          optsDiv.classList.add("hidden");
+          typeBox.classList.remove("hidden");
+          document.getElementById("dClozeInput").value = "";
+        }
+      }
+    }
+
+    // Mock Exam Generator (12/14 & 12/16)
+    function pickRandom(arr, n) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy.slice(0, n);
+    }
+
+    function generateMockExam() {
+      const clozes = pickRandom(APP_DATA.cloze, 15).map(q => {
+        const pool = Array.from(new Set(APP_DATA.cloze.filter(x => x.subject === q.subject && x.answer !== q.answer).map(x => x.answer)));
+        const opts = pickRandom(pool, 3);
+        opts.push(q.answer);
+        return { ...q, opts: pickRandom(opts, opts.length) };
+      });
+      const shorts = pickRandom(APP_DATA.cards.filter(c => c.category === "簡答題" || c.category === "核心重點" || c.category === "表格圖解"), 6);
+      const essays = pickRandom(APP_DATA.cards.filter(c => c.category === "申論題"), 2);
+      state.currentExam = {
+        clozes,
+        shorts,
+        essays,
+        userCloze: {},
+        userSelf: {} // cardId -> "ok" | "miss"
+      };
+      document.getElementById("examResultBox").classList.add("hidden");
+      renderExam();
+    }
+
+    function renderExam() {
+      if (!state.currentExam) generateMockExam();
+      const d = getDayObj(state.activeDay);
+      document.getElementById("examHeaderTitle").textContent = d.type === "exam1"
+        ? "📝 第一次自我總複習模擬考（12/14）"
+        : "📝 第二次自我總複習考（12/16 考前驗收）";
+      document.getElementById("scoreExam1Badge").textContent = state.examScores.exam1 !== null ? `${state.examScores.exam1} 分` : "尚未應考";
+      document.getElementById("scoreExam2Badge").textContent = state.examScores.exam2 !== null ? `${state.examScores.exam2} 分` : "尚未應考";
+
+      const paper = document.getElementById("examPaper");
+      paper.innerHTML = "";
+
+      // Part 1: Cloze
+      const sec1 = document.createElement("div");
+      sec1.className = "bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4";
+      sec1.innerHTML = `<h4 class="font-bold text-base text-slate-900 border-b pb-2">第一部分：高頻填空題（15 題，每題 4 分，共 60 分）</h4>`;
+      state.currentExam.clozes.forEach((q, idx) => {
+        const item = document.createElement("div");
+        item.className = "p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2";
+        item.innerHTML = `<div class="text-xs font-semibold text-slate-500">${idx + 1}. 【${q.subject}】</div><div class="text-sm font-bold text-slate-900">${q.question}</div>`;
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-1 sm:grid-cols-2 gap-2";
+        q.opts.forEach(opt => {
+          const b = document.createElement("button");
+          b.type = "button";
+          const sel = state.currentExam.userCloze[q.id] === opt;
+          b.className = sel
+            ? "p-2 text-left rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white border border-slate-900"
+            : "p-2 text-left rounded-lg text-xs sm:text-sm bg-white text-slate-800 border border-slate-300 hover:bg-slate-100";
+          b.textContent = opt;
+          b.addEventListener("click", () => {
+            state.currentExam.userCloze[q.id] = opt;
+            Array.from(grid.children).forEach(ch => {
+              ch.className = ch.textContent === opt
+                ? "p-2 text-left rounded-lg text-xs sm:text-sm font-bold bg-slate-900 text-white border border-slate-900"
+                : "p-2 text-left rounded-lg text-xs sm:text-sm bg-white text-slate-800 border border-slate-300 hover:bg-slate-100";
+            });
+          });
+          grid.appendChild(b);
+        });
+        item.appendChild(grid);
+        sec1.appendChild(item);
+      });
+      paper.appendChild(sec1);
+
+      // Part 2 & 3: Short + Essay self-check
+      const buildSelfSec = (title, list, ptsEach) => {
+        const sec = document.createElement("div");
+        sec.className = "bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 space-y-4";
+        sec.innerHTML = `<h4 class="font-bold text-base text-slate-900 border-b pb-2">${title}</h4>`;
+        list.forEach((c, idx) => {
+          const box = document.createElement("div");
+          box.className = "p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5";
+          box.innerHTML = `<div class="text-xs font-semibold text-slate-500">${idx + 1}. 【${c.subject} · ${c.category}】（${ptsEach} 分）</div><div class="text-sm sm:text-base font-bold text-slate-900">${c.title}</div>`;
+          const ansDiv = document.createElement("div");
+          ansDiv.className = "hidden p-3 rounded-lg bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 space-y-1";
+          c.answer.forEach(l => { const p = document.createElement("p"); p.textContent = l; ansDiv.appendChild(p); });
+
+          const ctrl = document.createElement("div");
+          ctrl.className = "flex flex-wrap items-center gap-2";
+          const revBtn = document.createElement("button");
+          revBtn.type = "button";
+          revBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white";
+          revBtn.textContent = "👁️ 默背完畢，掀開核對答案";
+          revBtn.addEventListener("click", () => ansDiv.classList.toggle("hidden"));
+
+          const okBtn = document.createElement("button");
+          okBtn.type = "button";
+          okBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300";
+          okBtn.textContent = "✅ 我背出來了";
+
+          const missBtn = document.createElement("button");
+          missBtn.type = "button";
+          missBtn.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-100 text-rose-900 border border-rose-300";
+          missBtn.textContent = "❌ 還不熟（收錄弱點）";
+
+          const syncBtns = () => {
+            const val = state.currentExam.userSelf[c.id];
+            okBtn.className = val === "ok"
+              ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white"
+              : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300";
+            missBtn.className = val === "miss"
+              ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white"
+              : "px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-100 text-rose-900 border border-rose-300";
+          };
+          okBtn.addEventListener("click", () => { state.currentExam.userSelf[c.id] = "ok"; syncBtns(); });
+          missBtn.addEventListener("click", () => { state.currentExam.userSelf[c.id] = "miss"; syncBtns(); });
+          syncBtns();
+
+          ctrl.append(revBtn, okBtn, missBtn);
+          box.append(ctrl, ansDiv);
+          sec.appendChild(box);
+        });
+        return sec;
+      };
+
+      paper.appendChild(buildSelfSec("第二部分：簡答與核心重點抽考（6 題，每題 4 分，共 24 分）", state.currentExam.shorts, 4));
+      paper.appendChild(buildSelfSec("第三部分：申論題大架構默寫（2 題，每題 8 分，共 16 分）", state.currentExam.essays, 8));
+    }
+
+    function submitMockExam() {
+      const ex = state.currentExam;
+      let clozeRight = 0;
+      let wrongItems = [];
+      ex.clozes.forEach(q => {
+        if (ex.userCloze[q.id] === q.answer) {
+          clozeRight++;
+          delete state.clozeWrong[q.id];
+        } else {
+          state.clozeWrong[q.id] = true;
+          wrongItems.push(`填空：${q.question} → 正解【${q.answer}】`);
+        }
+      });
+      let shortOk = 0;
+      ex.shorts.forEach(c => {
+        if (ex.userSelf[c.id] === "ok") {
+          shortOk++;
+          state.mastered[c.id] = true;
+          delete state.review[c.id];
+        } else {
+          state.review[c.id] = true;
+          delete state.mastered[c.id];
+          wrongItems.push(`簡答：${c.title}`);
+        }
+      });
+      let essayOk = 0;
+      ex.essays.forEach(c => {
+        if (ex.userSelf[c.id] === "ok") {
+          essayOk++;
+          state.mastered[c.id] = true;
+          delete state.review[c.id];
+        } else {
+          state.review[c.id] = true;
+          delete state.mastered[c.id];
+          wrongItems.push(`申論：${c.title}`);
+        }
+      });
+
+      const totalScore = clozeRight * 4 + shortOk * 4 + essayOk * 8;
+      const d = getDayObj(state.activeDay);
+      if (d.type === "exam1") state.examScores.exam1 = totalScore;
+      if (d.type === "exam2") state.examScores.exam2 = totalScore;
+      state.daysDone[d.day] = true;
+      saveState();
+      updateHeader();
+      renderTimeline();
+      renderBanner();
+      document.getElementById("scoreExam1Badge").textContent = state.examScores.exam1 !== null ? `${state.examScores.exam1} 分` : "尚未應考";
+      document.getElementById("scoreExam2Badge").textContent = state.examScores.exam2 !== null ? `${state.examScores.exam2} 分` : "尚未應考";
+
+      const resBox = document.getElementById("examResultBox");
+      resBox.classList.remove("hidden");
+      resBox.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="text-lg font-bold">📊 本次模擬考總分：<span class="text-emerald-400 text-2xl">${totalScore}</span> / 100 分</h4>
+          <span class="text-xs text-slate-300">填空 ${clozeRight}/15 · 簡答 ${shortOk}/6 · 申論 ${essayOk}/2</span>
+        </div>
+        <p class="text-sm text-slate-300">${wrongItems.length ? `已自動將以下 ${wrongItems.length} 題收錄至「12/15 弱點專攻清單」：` : "太強了！全數過關，零錯題！"}</p>
+        ${wrongItems.length ? `<ul class="text-xs text-amber-200 space-y-1 list-disc pl-5">${wrongItems.map(w => `<li>${w}</li>`).join("")}</ul>` : ""}
+      `;
+      resBox.scrollIntoView({ behavior: "smooth" });
+    }
+
+    // Weakness Day (12/15)
+    function renderWeakness() {
+      const weakCards = APP_DATA.cards.filter(c => state.review[c.id] || !state.mastered[c.id]);
+      const weakCloze = APP_DATA.cloze.filter(q => state.clozeWrong[q.id]);
+      const total = weakCards.length + weakCloze.length;
+      document.getElementById("weaknessCountBadge").textContent = `共 ${total} 題待加強（${weakCloze.length} 錯題 + ${weakCards.length} 卡片）`;
+
+      const list = document.getElementById("weaknessList");
+      list.innerHTML = "";
+      if (total === 0) {
+        list.innerHTML = `<div class="bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl p-6 text-center font-bold">🎉 所有題目皆已熟記且無錯題！可直接前往 Day 13（12/16）進行考前驗收。</div>`;
+        return;
+      }
+
+      weakCloze.forEach(q => {
+        const el = document.createElement("div");
+        el.className = "bg-white rounded-xl border-l-4 border-rose-600 border p-4 flex flex-wrap items-center justify-between gap-3";
+        el.innerHTML = `<div><div class="text-xs font-bold text-rose-700">填空錯題 · ${q.subject}</div><div class="text-sm font-bold text-slate-900 mt-0.5">${q.question}</div><div class="text-xs text-emerald-700 font-semibold mt-1">正解：${q.answer}</div></div>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white";
+        btn.textContent = "✅ 已修正";
+        btn.addEventListener("click", () => { delete state.clozeWrong[q.id]; saveState(); renderWeakness(); });
+        el.appendChild(btn);
+        list.appendChild(el);
+      });
+
+      weakCards.slice(0, 30).forEach(c => {
+        const el = document.createElement("div");
+        el.className = "bg-white rounded-xl border border-slate-200 p-4 space-y-2";
+        el.innerHTML = `<div class="flex justify-between"><span class="text-xs font-bold text-amber-700">${state.review[c.id] ? "🔁 需加強" : "未熟記"} · ${c.subject}</span><span class="text-xs text-slate-400">${c.category}</span></div><div class="text-sm font-bold text-slate-900">${c.title}</div>`;
+        const ans = document.createElement("div");
+        ans.className = "hidden text-xs text-slate-700 bg-slate-50 p-3 rounded-lg space-y-1";
+        c.answer.forEach(l => { const p = document.createElement("p"); p.textContent = l; ans.appendChild(p); });
+        const row = document.createElement("div");
+        row.className = "flex gap-2";
+        const b1 = document.createElement("button");
+        b1.type = "button"; b1.className = "px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100"; b1.textContent = "顯示答案";
+        b1.addEventListener("click", () => ans.classList.toggle("hidden"));
+        const b2 = document.createElement("button");
+        b2.type = "button"; b2.className = "px-3 py-1 rounded-lg text-xs font-semibold bg-emerald-600 text-white"; b2.textContent = "✅ 標記熟記";
+        b2.addEventListener("click", () => { state.mastered[c.id] = true; delete state.review[c.id]; saveState(); updateHeader(); renderWeakness(); });
+        row.append(b1, b2);
+        el.append(row, ans);
+        list.appendChild(el);
+      });
+    }
+
+    function renderAll() {
+      updateHeader();
+      renderTimeline();
+      const d = getDayObj(state.activeDay);
+      document.getElementById("dayBanner").classList.toggle("hidden", state.showCheat);
+      document.getElementById("viewCheat").classList.toggle("hidden", !state.showCheat);
+      document.getElementById("viewStudy").classList.toggle("hidden", state.showCheat || d.type !== "study");
+      document.getElementById("viewExam").classList.toggle("hidden", state.showCheat || !(d.type === "exam1" || d.type === "exam2"));
+      document.getElementById("viewWeakness").classList.toggle("hidden", state.showCheat || d.type !== "weakness");
+
+      if (!state.showCheat) {
+        renderBanner();
+        if (d.type === "study") renderStudyDay();
+        if (d.type === "exam1" || d.type === "exam2") renderExam();
+        if (d.type === "weakness") renderWeakness();
+      }
+    }
+
+    // Event bindings
+    document.getElementById("btnNavToday").addEventListener("click", () => { state.showCheat = false; state.activeDay = 1; renderAll(); });
+    document.getElementById("btnNavCheat").addEventListener("click", () => { state.showCheat = !state.showCheat; renderAll(); });
+    document.getElementById("btnCloseCheat").addEventListener("click", () => { state.showCheat = false; renderAll(); });
+
+    document.getElementById("btnToggleDayDone").addEventListener("click", () => {
+      const d = state.activeDay;
+      state.daysDone[d] = !state.daysDone[d];
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("tabDayCards").addEventListener("click", () => { state.dayTab = "cards"; renderStudyDay(); });
+    document.getElementById("tabDayOutline").addEventListener("click", () => { state.dayTab = "outline"; renderStudyDay(); });
+    document.getElementById("tabDayCloze").addEventListener("click", () => { state.dayTab = "cloze"; renderStudyDay(); });
+
+    document.getElementById("dcFlip").addEventListener("click", () => { state.dcFlipped = !state.dcFlipped; renderStudyDay(); });
+    document.getElementById("dcPrev").addEventListener("click", () => { state.dcIdx--; state.dcFlipped = false; renderStudyDay(); });
+    document.getElementById("dcNext").addEventListener("click", () => { state.dcIdx++; state.dcFlipped = false; renderStudyDay(); });
+    document.getElementById("dcMaster").addEventListener("click", () => {
+      const d = getDayObj(state.activeDay);
+      const cid = d.cardIds[state.dcIdx];
+      if (cid) { state.mastered[cid] = true; delete state.review[cid]; saveState(); state.dcIdx++; state.dcFlipped = false; renderAll(); }
+    });
+    document.getElementById("dcReview").addEventListener("click", () => {
+      const d = getDayObj(state.activeDay);
+      const cid = d.cardIds[state.dcIdx];
+      if (cid) { state.review[cid] = true; delete state.mastered[cid]; saveState(); state.dcIdx++; state.dcFlipped = false; renderAll(); }
+    });
+
+    document.getElementById("btnDayMaskAll").addEventListener("click", () => {
+      const d = getDayObj(state.activeDay);
+      d.cardIds.forEach(cid => {
+        const c = CARD_MAP.get(cid);
+        if (c) c.answer.forEach((_, idx) => { state.outlineRev[`${cid}_${idx}`] = false; });
+      });
+      renderStudyDay();
+    });
+    document.getElementById("btnDayRevealAll").addEventListener("click", () => {
+      const d = getDayObj(state.activeDay);
+      d.cardIds.forEach(cid => {
+        const c = CARD_MAP.get(cid);
+        if (c) c.answer.forEach((_, idx) => { state.outlineRev[`${cid}_${idx}`] = true; });
+      });
+      renderStudyDay();
+    });
+
+    document.getElementById("dClozeMC").addEventListener("click", () => {
+      state.dClozeMode = "mc";
+      document.getElementById("dClozeMC").className = "px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white";
+      document.getElementById("dClozeType").className = "px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700";
+      state.dClozeAnswered = false;
+      renderStudyDay();
+    });
+    document.getElementById("dClozeType").addEventListener("click", () => {
+      state.dClozeMode = "type";
+      document.getElementById("dClozeType").className = "px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white";
+      document.getElementById("dClozeMC").className = "px-3 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700";
+      state.dClozeAnswered = false;
+      renderStudyDay();
+    });
+    document.getElementById("dClozeCheck").addEventListener("click", () => {
+      const d = getDayObj(state.activeDay);
+      const q = CLOZE_MAP.get(d.clozeIds[state.dClozeIdx]);
+      if (!q || state.dClozeAnswered) return;
+      state.dClozeAnswered = true;
+      const val = document.getElementById("dClozeInput").value.trim().toLowerCase();
+      const target = q.answer.toLowerCase();
+      const core = target.split("（")[0].split("(")[0].trim();
+      const ok = val && (val === target || val === core || (target.includes(val) && val.length >= Math.min(3, core.length)));
+      const fb = document.getElementById("dClozeFB");
+      if (ok) {
+        delete state.clozeWrong[q.id];
+        fb.className = "rounded-xl p-3.5 text-sm font-medium bg-emerald-50 text-emerald-900 border border-emerald-200";
+        fb.textContent = `✅ 漂亮！完整答案：「${q.answer}」`;
+      } else {
+        state.clozeWrong[q.id] = true;
+        fb.className = "rounded-xl p-3.5 text-sm font-medium bg-rose-50 text-rose-900 border border-rose-200";
+        fb.textContent = `❌ 正解：「${q.answer}」`;
+      }
+      saveState();
+    });
+    document.getElementById("dClozePrev").addEventListener("click", () => { state.dClozeIdx--; state.dClozeAnswered = false; renderStudyDay(); });
+    document.getElementById("dClozeNext").addEventListener("click", () => { state.dClozeIdx++; state.dClozeAnswered = false; renderStudyDay(); });
+
+    document.getElementById("btnGenerateExam").addEventListener("click", generateMockExam);
+    document.getElementById("btnSubmitExam").addEventListener("click", submitMockExam);
+
+    document.getElementById("btnResetModal").addEventListener("click", () => document.getElementById("resetModal").classList.remove("hidden"));
+    document.getElementById("btnCancelReset").addEventListener("click", () => document.getElementById("resetModal").classList.add("hidden"));
+    document.getElementById("btnConfirmReset").addEventListener("click", () => {
+      state.daysDone = {}; state.mastered = {}; state.review = {}; state.clozeWrong = {};
+      state.examScores = { exam1: null, exam2: null };
+      saveState();
+      document.getElementById("resetModal").classList.add("hidden");
+      renderAll();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const d = getDayObj(state.activeDay);
+      if (d.type !== "study" || state.dayTab !== "cards" || state.showCheat) return;
+      if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); state.dcFlipped = !state.dcFlipped; renderStudyDay(); }
+      else if (e.key === "ArrowLeft") { state.dcIdx--; state.dcFlipped = false; renderStudyDay(); }
+      else if (e.key === "ArrowRight") { state.dcIdx++; state.dcFlipped = false; renderStudyDay(); }
+    });
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
